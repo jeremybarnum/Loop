@@ -16,7 +16,7 @@ import UserNotifications
 extension PodLoanPhoneController {
 
     /// Ceiling on the settle, and when the looper is told the pod has not answered.
-    static let reclaimSettleTimeout: TimeInterval = .minutes(5)
+    static let reclaimSettleTimeout: TimeInterval = LoanControl.scaled(.minutes(5))
 
     static let podUnreachedTitle = NSLocalizedString("iPhone Can't Reach the Pod", comment: "Phone notice title: the phone has the pod again after Sport Mode and has not reached it for five minutes")
     static let podUnreachedBody = NSLocalizedString("Nobody is looping. Start Sport Mode again to resume looping.", comment: "Phone notice body: the phone has the pod again after Sport Mode and has not reached it for five minutes")

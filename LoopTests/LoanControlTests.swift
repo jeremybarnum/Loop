@@ -201,4 +201,15 @@ final class LoanControlTests: XCTestCase {
         XCTAssertEqual(C.watchReportOverdue, 6 * 60)
         XCTAssertEqual(C.watchSilenceWarning, 20 * 60)
     }
+
+    // MARK: - The Simulator time scale
+
+    func testTheTimeScaleIsOneUnderTest() {
+        XCTAssertEqual(C.timeScale, 1)
+    }
+
+    func testScaledDividesByTheTimeScale() {
+        XCTAssertEqual(C.scaled(300), 300 / C.timeScale)
+        XCTAssertEqual(C.watchReportOverdue, C.scaled(5 * 60) + 60)
+    }
 }

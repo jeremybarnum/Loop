@@ -535,7 +535,7 @@ final class WatchLoopManager {
     /// Stock's 4.2-minute gate, checked and claimed in one step: true means this caller runs the cycle.
     /// Without a pod nothing can loop, so the try does not count.
     func claimCGMLoopTrigger(at now: Date) -> Bool {
-        guard now.timeIntervalSince(lastCGMLoopTrigger) > .minutes(4.2) else { return false }
+        guard now.timeIntervalSince(lastCGMLoopTrigger) > LoanControl.scaled(.minutes(4.2)) else { return false }
         if pumpManager != nil { lastCGMLoopTrigger = now }
         return true
     }
