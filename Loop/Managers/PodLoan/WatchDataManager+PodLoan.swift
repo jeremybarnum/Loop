@@ -159,12 +159,34 @@ extension WatchDataManager {
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
         if file.metadata?["kind"] as? String == WatchLogKeeper.fileKind { WatchLogKeeper.keep(file); return }
         if file.metadata?["kind"] as? String == WatchLogKeeper.linesFileKind { WatchLogKeeper.keepLines(file); return }
-        guard FeatureFlags.sportModeEnabled, file.metadata?["kind"] as? String == LoanHistory.fileKind else { return }
+        guard FeatureFlags.sportModeEnabled else { return }
+        if file.metadata?["kind"] as? String == "g7watch.log" { keepWatchLog(file); return }
+        guard file.metadata?["kind"] as? String == LoanHistory.fileKind else { return }
         do {
             let transfer = try LoanHistory.decode(Data(contentsOf: file.fileURL))
             Task { @MainActor in self.podLoanController.handleWatchLoanHistory(transfer) }
         } catch {
             PhoneLog.event("loan", "could not read the loan history file from the watch: \(error)")
+        }
+    }
+
+    /// Bench only: the watch's log, copied at once to Documents for AirDrop; the newest 20 kept.
+    nonisolated private func keepWatchLog(_ file: WCSessionFile) {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let stamped = docs.appendingPathComponent("g7watch-\(formatter.string(from: Date())).log")
+        try? FileManager.default.copyItem(at: file.fileURL, to: stamped)
+        let latest = docs.appendingPathComponent("g7watch-latest.log")
+        try? FileManager.default.removeItem(at: latest)
+        try? FileManager.default.copyItem(at: file.fileURL, to: latest)
+        if let entries = try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil) {
+            let stampedLogs = entries
+                .filter { $0.pathExtension == "log" && $0.lastPathComponent.hasPrefix("g7watch-") && $0.lastPathComponent != "g7watch-latest.log" }
+                .sorted { $0.lastPathComponent > $1.lastPathComponent }
+            for old in stampedLogs.dropFirst(20) {
+                try? FileManager.default.removeItem(at: old)
+            }
         }
     }
 

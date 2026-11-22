@@ -38,6 +38,18 @@ extension WatchLoopManager {
             // A new reading too soon after the last cycle: the display still shows it.
             updateDisplayStateForChange()
         }
+
+        Self.queueLogTransferThrottled()
+    }
+
+    /// Bench only: the log file to the phone every 4.5 minutes, deliberately not 5: readings land
+    /// every ~4.98-5.0 min, so a 5-minute gate would skip alternate transfers.
+    private static var lastLogTransfer = Date.distantPast
+    static func queueLogTransferThrottled() {
+        guard Date().timeIntervalSince(lastLogTransfer) > 4.5 * 60 else { return }
+        guard WCSession.default.activationState == .activated, let url = LogFile.url else { return }
+        lastLogTransfer = Date()
+        WCSession.default.transferFile(url, metadata: ["kind": "g7watch.log"])
     }
 
     /// Stock `DeviceDataManager.receivedUnreliableCGMReading`: with the sensor's data unreliable, a

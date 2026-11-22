@@ -51,6 +51,12 @@ struct ContentView: View {
                         .tag(Self.sportPage)
                 }
 
+                // Bench only: diagnostics.
+                if FeatureFlags.sportModeEnabled {
+                    LoanDebugView()
+                        .tag(Self.sportPage + 1)
+                }
+
                 // While the watch reads the CGM itself.
                 if WatchCGMHost.shared.isReadingDirectly {
                     WatchSensorView()

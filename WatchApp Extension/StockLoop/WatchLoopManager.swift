@@ -133,6 +133,9 @@ final class WatchLoopManager {
     /// Fired when the wrist opens the loop (closed to open), where stock ends a pre-meal preset.
     var onLoopOpened: (() -> Void)?
 
+    /// Bench only: the device-log lines copied into the log file, throttled.
+    let deviceLogThrottle = DeviceLogThrottle()
+
     /// The manual bolus being sent, stamped at confirm, so the glance can narrate the wait for the pod.
     private var manualBolusInFlight: (startedAt: Date, units: Double?)?
 

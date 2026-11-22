@@ -135,7 +135,14 @@ final class StockLoopSession {
 
                 // Uploads, when the Start grant carried service configurations.
                 LoanRemoteUploads.shared.begin(loopManager: self.stack.loopManager)
+
+                self.startLogPulse()
+                RuntimeStateLog.startHeartbeat()
             } else {
+                self.stopLogPulse()
+                RuntimeStateLog.stopHeartbeat()
+                self.sendLogSnapshot("loan end")
+
                 // Normally already done by teardownPump.
                 LoanRemoteUploads.shared.end()
                 LoopStallWatchdog.disarm()
@@ -152,6 +159,34 @@ final class StockLoopSession {
         loanController.resumeIfNeeded()
 
         SportLog.event("session", "Sport Mode ready, build \(BuildDetails.default.codeIdentity)")
+    }
+
+    // MARK: - Bench only: the watch's log file to the phone
+
+    /// Queued file transfer to the phone; the reason is logged first.
+    func sendLogSnapshot(_ reason: String) {
+        guard WCSession.default.activationState == .activated, let url = LogFile.url else { return }
+        SportLog.event("log", "snapshot → iPhone (\(reason))")
+        WCSession.default.transferFile(url, metadata: ["kind": "g7watch.log"])
+    }
+
+    private var logPulse: DispatchSourceTimer?
+
+    /// Every five minutes during a loan. Its lateness is data.
+    private func startLogPulse() {
+        stopLogPulse()
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now() + 300, repeating: 300, leeway: .seconds(20))
+        timer.setEventHandler { [weak self] in
+            self?.sendLogSnapshot("loan pulse")
+        }
+        timer.resume()
+        logPulse = timer
+    }
+
+    private func stopLogPulse() {
+        logPulse?.cancel()
+        logPulse = nil
     }
 
     /// false: not loan traffic; the caller continues with stock handling. From the link's thread.
