@@ -114,6 +114,8 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
         UNUserNotificationCenter.current().delegate = self
+        UNUserNotificationCenter.current().setNotificationCategories([WatchAlertPresenter.notificationCategory(),
+                                                                      WatchAlertPresenter.failedDeviceNotificationCategory()])
         if #available(watchOSApplicationExtension 5.0, *) {
             INRelevantShortcutStore.default.registerShortcuts()
         }
@@ -392,8 +394,25 @@ extension ExtensionDelegate: WCSessionDelegate {
 }
 
 extension ExtensionDelegate: UNUserNotificationCenterDelegate {
+    /// A device alert the watch raised itself: answered here, not on the phone.
+    private func handleWatchAlertResponse(_ response: UNNotificationResponse) async {
+        let content = response.notification.request.content
+        guard WatchAlertPresenter.acknowledges(response.actionIdentifier),
+              let identifier = WatchAlertPresenter.alertIdentifier(in: content.userInfo) else { return }
+        guard let responder = WatchCGMHost.shared.alertResponder(for: identifier.managerIdentifier) else {
+            // Its manager is gone, so nothing else would withdraw it.
+            WatchAlertPresenter.retract(identifier)
+            return
+        }
+        await WatchAlertPresenter.acknowledge(identifier, with: responder, content: content)
+    }
+
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         if await podLoanHandleAlertResponse(response) { return }
+        if WatchAlertPresenter.isWatchAlert(response.notification.request.identifier) {
+            await handleWatchAlertResponse(response)
+            return
+        }
 
         log.default("UNNotificationResponse rootInterfaceController = %{public}@", String(describing: WKApplication.shared().rootInterfaceController))
         log.default("UNNotificationResponse visibleInterfaceController = %{public}@", String(describing: WKApplication.shared().visibleInterfaceController))
