@@ -114,8 +114,7 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
         UNUserNotificationCenter.current().delegate = self
-        UNUserNotificationCenter.current().setNotificationCategories([WatchAlertPresenter.notificationCategory(),
-                                                                      WatchAlertPresenter.failedDeviceNotificationCategory()])
+        WatchAlertPresenter.registerCategories()
         if #available(watchOSApplicationExtension 5.0, *) {
             INRelevantShortcutStore.default.registerShortcuts()
         }
