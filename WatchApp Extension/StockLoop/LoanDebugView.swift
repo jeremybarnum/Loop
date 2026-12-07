@@ -22,12 +22,10 @@ struct CGMHealth {
     let bgLine: String
     let lifecycle: String
     let expiresIn: String
-    let needsCodeFor: String?
     let isSearching: Bool
 
     init(_ manager: G7CGMManager) {
         sensorName = manager.sensorName
-        needsCodeFor = manager.needsCodeForSensor
         isSearching = manager.isSearchingForSensor
         lastReadingAge = manager.latestReadingTimestamp.map { Date().timeIntervalSince($0) }
         if let g = manager.latestReading?.glucose, let t = manager.latestReadingTimestamp {
@@ -100,19 +98,6 @@ struct LoanDebugView: View {
 
                 Text("POD LOAN").font(.footnote).foregroundColor(.secondary)
 
-                Button("Read Pod Status") {
-                    lastAction = "reading…"
-                    session?.loanController.debugReadStatus { ok in
-                        DispatchQueue.main.async {
-                            switch ok {
-                            case .some(true): lastAction = "pod status OK"
-                            case .some(false): lastAction = "pod UNREACHABLE"
-                            case .none: lastAction = "no pod (not in a loan)"
-                            }
-                        }
-                    }
-                }
-
                 Divider().padding(.vertical, 2)
 
                 Text("CGM HEALTH").font(.footnote).foregroundColor(.secondary)
@@ -122,11 +107,8 @@ struct LoanDebugView: View {
                 row("state", cgm?.lifecycle ?? "—")
                 row("expires", cgm?.expiresIn ?? "—")
 
-                if let needs = G7WatchDirectRead.needsCodeNote(for: cgm?.needsCodeFor) {
-                    Text(needs).font(.caption2).foregroundColor(.red)
-                }
-                if let searching = G7WatchDirectRead.searchingNote(cgm?.isSearching ?? false) {
-                    Text(searching).font(.caption2).foregroundColor(.orange)
+                if cgm?.isSearching == true {
+                    Text("searching for the sensor").font(.caption2).foregroundColor(.orange)
                 }
 
                 Divider().padding(.vertical, 2)
