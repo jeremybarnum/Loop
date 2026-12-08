@@ -71,7 +71,7 @@ extension WatchDataManager {
             // Services only: the pump shares its configuration through the grant's own field. Never logged.
             serviceConfigurations: { [weak self] in
                 (self?.deviceManager.allActivePlugins ?? []).compactMap { plugin in
-                    guard plugin is Service, let sharing = plugin as? DeviceConfigurationSharing,
+                    guard plugin is Service, let sharing = plugin as? PluginConfigurationSharing,
                           sharing.isConfigurationSharingEnabled else { return nil }
                     return sharing.exportConfiguration()
                 }
