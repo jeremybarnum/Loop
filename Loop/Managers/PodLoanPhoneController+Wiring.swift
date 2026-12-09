@@ -136,7 +136,6 @@ extension WatchDataManager {
                 }
             },
 
-            watchAppInstalled: { WCSession.isSupported() && WCSession.default.isWatchAppInstalled },
             watchReadsCGM: { [weak self] in
                 (self?.deviceManager.cgmManager as? ShareableDeviceControl)?.isConfigurationSharingEnabled == true
             },
@@ -379,7 +378,6 @@ extension WatchDataManager {
 
             beginReclaimBackgroundTask: { [weak self] in self?.beginReclaimBackgroundTask() },
             endReclaimBackgroundTask: { [weak self] in self?.endReclaimBackgroundTask() },
-            isWatchReachable: { [weak self] in self?.watchSession?.isReachable ?? false },
             isBluetoothPoweredOff: { [weak self] in self?.deviceManager.bluetoothProvider.bluetoothState == .poweredOff },
             latestGlucoseDate: { [weak self] in self?.deviceManager.glucoseStore.latestGlucose?.startDate }
         ))

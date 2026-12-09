@@ -93,10 +93,9 @@ extension PodLoanPhoneController {
             deny("This pump doesn't support Sport Mode.")
             return
         }
-        // No pod (deactivated, or none paired yet): nothing to lend, and no delivered total for the
-        // watch's insulin check to start from.
+        // No pod (deactivated, or none paired yet): nothing to lend.
         guard !pumpHasNoDevice else {
-            deny("No pod on the iPhone. Pair a new pod there first.")
+            deny(LoanControl.noDeviceOnPhoneText(pump.localizedTitle))
             return
         }
         guard deps.watchReadsCGM() else {
@@ -283,8 +282,6 @@ extension PodLoanPhoneController {
                             expiresAt: expiresAt,
                             pumpConfiguration: stateData,
                             therapySettingsRaw: settingsData,
-                            // The schedules' authoring time zone.
-                            settingsTimeZoneID: settings.basalRateSchedule?.timeZone.identifier ?? TimeZone.current.identifier,
                             doseHistory: history.compactMap(LoanDoseRecord.init(storeDose:)),
                             // Capability flags for version skew.
 
@@ -373,6 +370,8 @@ extension PodLoanPhoneController {
         guard persisted.watchUsesSportMode else { return }
         guard let control = deps.pumpManager() as? ExclusiveDeviceControl,
               !control.isControlReleased else { return }
+        // The copy starts a loan on this pod; with no pod there is nothing for it to start.
+        guard control.hasDevice else { return }
         let settings = deps.settings()
 
         guard settings.maximumBolus != nil, settings.maximumBasalRatePerHour != nil,
