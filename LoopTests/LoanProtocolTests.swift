@@ -784,7 +784,7 @@ final class LoanProtocolTests: XCTestCase {
     /// The standing copy carries the push address when there is one; an older phone's copy has none.
     func testDormantGrantCarriesThePushAddressOptionally() throws {
         let grant = LoanGrant(epoch: 2, expiresAt: Date(timeIntervalSince1970: 1_784_338_000), pumpConfiguration: Data([1]),
-                              therapySettingsRaw: Data([2]), settingsTimeZoneID: "UTC", doseHistory: [])
+                              therapySettingsRaw: Data([2]), doseHistory: [])
         let reach = PhoneReach(deviceToken: "ab12", topic: "com.example.Loop", production: false, keyID: "K", teamID: "T", key: "pem")
         let with = DormantGrant(grant: grant, issuedAt: Date(timeIntervalSince1970: 1_784_338_000), seizeToken: UUID(), phoneReach: reach)
         let without = DormantGrant(grant: grant, issuedAt: Date(timeIntervalSince1970: 1_784_338_000), seizeToken: UUID())
