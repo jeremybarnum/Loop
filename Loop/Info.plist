@@ -18,8 +18,6 @@
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-	<key>DevelopmentTeam</key>
-	<string>$(DEVELOPMENT_TEAM)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -45,6 +43,8 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>DevelopmentTeam</key>
+	<string>$(DEVELOPMENT_TEAM)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationQueriesSchemes</key>
@@ -62,10 +62,15 @@
 	<true/>
 	<key>LoopLocalCacheDurationDays</key>
 	<string>$(LOOP_LOCAL_CACHE_DURATION_DAYS)</string>
-	<key>NSAlarmKitUsageDescription</key>
-	<string>The app uses alarms to alert you to urgent glucose conditions even when your phone is silenced or in Focus.</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>The app uses NFC to pair with diabetes devices.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>The app uses alarms to alert you to urgent glucose conditions even when your phone is silenced or in Focus.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>The app needs to use Bluetooth to send and receive data from your diabetes devices.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
@@ -78,6 +83,8 @@
 	<string>Meal data from the Health database is used to determine glucose effects. Glucose data from the Health database is used for graphing and momentum calculation. Sleep data from the Health database is used to optimize delivery of Apple Watch complication updates during the time you are awake. If you turn on exercise data, workouts, heart rate, steps and other activity data are shared with connected services that accept them, and in a future version will be used to learn how activity affects your glucose.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Carbohydrate meal data entered in the app and on the watch is stored in the Health database. Glucose data retrieved from the CGM is stored securely in HealthKit.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Trial build: pairs with the Libre 3 emulator on the bench Raspberry Pi.</string>
 	<key>NSSiriUsageDescription</key>
 	<string>Loop uses Siri to allow you to enact presets with your voice.</string>
 	<key>NSSupportsLiveActivities</key>
