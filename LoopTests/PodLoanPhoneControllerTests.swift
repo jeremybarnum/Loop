@@ -1176,7 +1176,7 @@ final class PodLoanPhoneControllerTests: XCTestCase {
         saved.seizeToken = token
         saved.loanStartedAt = started
         saved.ledger.last = .init(units: 13.0, at: started)
-        saved.pendingForceAudit = .init(epoch: 5, deliveredAtStart: 12.5, from: started, expected: 0.8, loanMinutes: 60)
+        saved.pendingForceAudit = .init(epoch: 5, deliveredAtStart: 12.5, from: started, to: renewed, watchEvents: [], loanMinutes: 60)
         saveState { $0 = saved }
 
         let controller = makeController()
@@ -5257,5 +5257,39 @@ extension PodLoanPhoneControllerTests {
         phoneReports([], to: store, completeUpTo: now)
         _ = saveLoanRecords([], in: store, completeUpTo: now.addingTimeInterval(.minutes(-30)))
         XCTAssertEqual(store.lastPumpEventsReconciliation, now)
+    }
+}
+
+// MARK: - A check over the watch's window counts every record this phone holds for it
+// Bench 12-09: an offline Start took the pod while it was still giving the phone's bolus; the take-back
+// check counted only the watch's records and booked the rest of the phone's own bolus a second time.
+extension PodLoanPhoneControllerTests {
+
+    /// A phone bolus that began before the window and runs into it counts for its part in the window;
+    /// a watch record already saved in this phone's store counts once, as the watch sent it.
+    func testAWindowCheckCountsThisPhonesOwnBolusRunningIntoItAndEachWatchRecordOnce() {
+        let controller = makeController()
+        establishLoan(controller)
+        let t0 = Date()
+        let watchTemp = tempEvent(seq: 1, rate: 0, start: t0, durationMinutes: 30)
+        let phoneBolus = DoseEntry(type: .bolus, startDate: t0.addingTimeInterval(-20), endDate: t0.addingTimeInterval(60),
+                                   value: 2.0, unit: .units, deliveredUnits: 2.0, syncIdentifier: "phone-bolus")
+        // The watch's temp as this phone saved it, under the identity the reconciler gives it: not counted again.
+        let savedWatchCopy = DoseEntry(type: .bolus, startDate: t0, endDate: t0, value: 1.0, unit: .units, deliveredUnits: 1.0,
+                                       syncIdentifier: LoanReconciler.syncIdentifier(for: watchTemp))
+        lock.lock(); phoneDoseHistory = [phoneBolus, savedWatchCopy]; lock.unlock()
+
+        let pending = PodLoanPhoneController.PendingHandbackAudit(
+            epoch: 1, deliveredAtStart: 10, windowStart: t0, windowEnd: t0.addingTimeInterval(80),
+            watchEvents: [watchTemp], loanMinutes: 1, watchLatest: nil, flavor: .forceReclaim)
+        let done = expectation(description: "explained")
+        var result: (Double, Int)?
+        controller.insulinExplained(for: pending) { expected, own in
+            result = (expected, own)
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(result?.0 ?? -1, 1.5, accuracy: 0.001, "60 of the bolus's 80 s fall in the window; the watch's zero temp covers the rest")
+        XCTAssertEqual(result?.1, 1, "one record of this phone's own; the saved copy of the watch's is the watch's")
     }
 }

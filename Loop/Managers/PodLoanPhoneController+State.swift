@@ -51,7 +51,9 @@ struct PodLoanPhoneState: RawRepresentable {
         /// The window: the pod's total at the watch's takeover, and when.
         let deliveredAtStart: Double
         let from: Date
-        let expected: Double
+        /// Where the records' account of the window ends, and the watch's records for it.
+        let to: Date
+        let watchEvents: [LoanEvent]
         let loanMinutes: Double
     }
     var pendingForceAudit: ForceAudit?
@@ -135,7 +137,8 @@ struct PodLoanPhoneState: RawRepresentable {
         raw["loanStartedAt"] = loanStartedAt
         raw["servicesLentForLoan"] = servicesLentForLoan
         raw["pendingForceAudit"] = pendingForceAudit.map {
-            ["epoch": $0.epoch, "atStart": $0.deliveredAtStart, "from": $0.from, "expected": $0.expected, "loanMinutes": $0.loanMinutes]
+            ["epoch": $0.epoch, "atStart": $0.deliveredAtStart, "from": $0.from, "to": $0.to,
+             "watchEvents": (try? LoanProtocol.encoder.encode($0.watchEvents)) ?? Data(), "loanMinutes": $0.loanMinutes]
         }
         var l: [String: Any] = ["bookings": ledger.bookings.map { b -> [String: Any] in
             ["sync": b.sync, "units": b.units, "bookedAt": b.bookedAt, "from": b.window.start, "to": b.window.end,
@@ -153,8 +156,10 @@ struct PodLoanPhoneState: RawRepresentable {
     /// Dictionary shapes in the state file.
     static func forceAudit(from d: [String: Any]) -> ForceAudit? {
         guard let e = d["epoch"] as? Int, let atStart = d["atStart"] as? Double, let from = d["from"] as? Date,
-              let expected = d["expected"] as? Double, let minutes = d["loanMinutes"] as? Double else { return nil }
-        return ForceAudit(epoch: e, deliveredAtStart: atStart, from: from, expected: expected, loanMinutes: minutes)
+              let to = d["to"] as? Date, let data = d["watchEvents"] as? Data,
+              let events = try? LoanProtocol.decoder.decode([LoanEvent].self, from: data),
+              let minutes = d["loanMinutes"] as? Double else { return nil }
+        return ForceAudit(epoch: e, deliveredAtStart: atStart, from: from, to: to, watchEvents: events, loanMinutes: minutes)
     }
 
     static func overstated(from d: [String: Any]) -> Ledger.Overstated? {

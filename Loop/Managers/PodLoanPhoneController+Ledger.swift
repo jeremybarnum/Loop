@@ -222,10 +222,40 @@ extension PodLoanPhoneController {
         /// The window's start: the pod's total at the watch's takeover, and when.
         let deliveredAtStart: Double
         let windowStart: Date
-        let expected: Double
+        /// Where the records' account of the window ends: the hand-back's stamp, or the take-back.
+        let windowEnd: Date
+        /// The watch's records for the loan, as they stood when the check was set up. The verdict adds
+        /// this phone's own (`insulinExplained(for:)`).
+        let watchEvents: [LoanEvent]
         let loanMinutes: Double
         let watchLatest: Double?
         var flavor: Flavor = .handback
+        /// The verdict is being worked out: the records are being read.
+        var ruling = false
+    }
+
+    /// What every record this phone holds for the check's window explains: the watch's, and this
+    /// phone's own dose store, where a dose that began before the window and runs into it is (an
+    /// offline Start takes the pod whatever it is giving, section 6). A watch record already saved here
+    /// counts once, as the watch sent it. The one expectation for every check over a watch's window.
+    /// `completion` on main.
+    func insulinExplained(for pending: PendingHandbackAudit, completion: @escaping (_ expected: Double, _ ownRecords: Int) -> Void) {
+        let schedule = deps.settings().basalRateSchedule
+        guard let pulseUnits = pumpPulseUnits else { return completion(0, 0) }
+        let watchIDs = Set(pending.watchEvents.map(LoanReconciler.syncIdentifier(for:)))
+        ownRecords(from: pending.windowStart) { stored in
+            let own = stored.filter { record in record.syncIdentifier.map { !watchIDs.contains($0) } ?? true }
+            let records = (pending.watchEvents.map(\.record) + own).sorted { $0.startDate < $1.startDate }
+            let expected = LoanReconciler.insulinExplained(by: records, schedule: schedule, pulseUnits: pulseUnits,
+                                                           from: pending.windowStart, to: pending.windowEnd)
+            if Thread.isMainThread { completion(expected, own.count) }
+            else { DispatchQueue.main.async { completion(expected, own.count) } }
+        }
+    }
+
+    /// The watch's records for a check over its window: staged, not retracted.
+    var watchEventsForCheck: [LoanEvent] {
+        staged.values.filter { !stagedTombstones.contains($0.id) }.sorted { $0.seq < $1.seq }
     }
 
     // MARK: - Verdicts

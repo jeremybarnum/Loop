@@ -300,13 +300,9 @@ extension PodLoanPhoneController {
             // The verdict waits for the phone's own pod read, over the window from the ledger's last reading.
             if isFinal, let start = offer.odometer?.deliveredAtStart {
                 let base = ledgerLast
-                let windowExpected = base.map {
-                    LoanReconciler.expectedInsulin(events: allStagedEvents, schedule: deps.settings().basalRateSchedule,
-                                                   pulseUnits: pulseUnits, from: $0.at, to: offer.handedBackAt)
-                } ?? expected
                 pendingHandbackAudit = PendingHandbackAudit(
                     epoch: offer.epoch, deliveredAtStart: base?.units ?? start, windowStart: base?.at ?? loanStart,
-                    expected: windowExpected,
+                    windowEnd: offer.handedBackAt, watchEvents: allStagedEvents,
                     loanMinutes: loanMin,
                     watchLatest: offer.odometer?.deliveredLatest)
             }

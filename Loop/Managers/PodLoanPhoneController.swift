@@ -273,8 +273,8 @@ final class PodLoanPhoneController {
         if let saved = persisted.pendingForceAudit {
             let e = saved.epoch
             pendingHandbackAudit = PendingHandbackAudit(
-                epoch: e, deliveredAtStart: saved.deliveredAtStart, windowStart: saved.from, expected: saved.expected,
-                loanMinutes: saved.loanMinutes,
+                epoch: e, deliveredAtStart: saved.deliveredAtStart, windowStart: saved.from, windowEnd: saved.to,
+                watchEvents: saved.watchEvents, loanMinutes: saved.loanMinutes,
                 watchLatest: nil, flavor: .forceReclaim)
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
@@ -413,7 +413,7 @@ final class PodLoanPhoneController {
         didSet {
             if let p = pendingHandbackAudit, p.flavor == .forceReclaim {
                 updateState { $0.pendingForceAudit = .init(epoch: p.epoch, deliveredAtStart: p.deliveredAtStart, from: p.windowStart,
-                                                            expected: p.expected, loanMinutes: p.loanMinutes) }
+                                                            to: p.windowEnd, watchEvents: p.watchEvents, loanMinutes: p.loanMinutes) }
             } else if oldValue?.flavor == .forceReclaim {
                 updateState { $0.pendingForceAudit = nil }
             }

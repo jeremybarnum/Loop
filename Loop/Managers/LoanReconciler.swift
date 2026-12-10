@@ -196,6 +196,16 @@ enum LoanReconciler {
     /// delivering are pro-rated. Milli-unit quantized.
     static func insulinNotInRecords(totalThen: Double, then: Date, totalNow: Double, now: Date,
                                     records: [LoanDoseRecord], schedule: BasalRateSchedule?, pulseUnits: Double) -> Double {
+        let expected = insulinExplained(by: records, schedule: schedule, pulseUnits: pulseUnits, from: then, to: now)
+        return ((totalNow - totalThen - expected) * 1000).rounded() / 1000
+    }
+
+    /// What `records` and the schedule say the pump delivered between two instants: the one rule for a
+    /// window, on either device. A dose that began before the window and runs into it counts for its
+    /// part in the window; a bolus still delivering is pro-rated over its span. Rate records in order
+    /// of their start (`records` may come from more than one device).
+    static func insulinExplained(by records: [LoanDoseRecord], schedule: BasalRateSchedule?, pulseUnits: Double,
+                                 from then: Date, to now: Date) -> Double {
         // Synthetic events; only their order matters.
         let rateEvents = records.filter { $0.kind != .bolus }.enumerated().map {
             LoanEvent(id: UUID(), seq: $0.offset + 1, provenance: .confirmed, record: $0.element, loggedAt: now)
@@ -211,7 +221,7 @@ enum LoanReconciler {
                 expected += amount
             }
         }
-        return ((totalNow - totalThen - expected) * 1000).rounded() / 1000
+        return expected
     }
 
     /// Insulin the records say the pump delivered between two instants, in whole `pulseUnits`.

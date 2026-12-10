@@ -231,22 +231,20 @@ extension PodLoanPhoneController {
     @discardableResult
     private func armForceReclaimAudit() -> Bool {
         let start = loanStartedAt ?? deps.now().addingTimeInterval(-.hours(2))
-        guard let anchor = ledgerLast, let schedule = deps.settings().basalRateSchedule, let pulseUnits = pumpPulseUnits else {
+        guard let anchor = ledgerLast, deps.settings().basalRateSchedule != nil, pumpPulseUnits != nil else {
             handbackDiag(epoch, "take-back check impossible: no starting pod total, basal schedule or pump")
             deps.issueUrgentNotice(Self.sessionUnverifiedTitle, Self.sessionUnverifiedBody)
             return false
         }
-        let allEvents = staged.values.sorted { $0.seq < $1.seq }
-        let expected = LoanReconciler.expectedInsulin(events: allEvents, schedule: schedule, pulseUnits: pulseUnits,
-                                                      from: anchor.at, to: deps.now())
+        let watchEvents = watchEventsForCheck
         pendingHandbackAudit = PendingHandbackAudit(
-            epoch: epoch, deliveredAtStart: anchor.units, windowStart: anchor.at, expected: expected,
-            loanMinutes: deps.now().timeIntervalSince(start) / 60,
+            epoch: epoch, deliveredAtStart: anchor.units, windowStart: anchor.at, windowEnd: deps.now(),
+            watchEvents: watchEvents, loanMinutes: deps.now().timeIntervalSince(start) / 60,
             watchLatest: nil, flavor: .forceReclaim)
 
         handbackDiag(epoch, String(format:
-            "take-back check armed: expected %.3f U from %d records and the schedule over %.0f min",
-            expected, allEvents.count, deps.now().timeIntervalSince(anchor.at) / 60))
+            "take-back check armed: %d records from the watch, with this phone's own and the schedule, over %.0f min",
+            watchEvents.count, deps.now().timeIntervalSince(anchor.at) / 60))
         return true
     }
 }
