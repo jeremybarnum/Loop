@@ -359,6 +359,7 @@ final class PodLoanWatchController {
             // Nack, never ack-and-drop.
             log.error("Undecodable loan message: %{public}@", String(describing: error))
             sendMessage(.nack(ProtocolNack(seenVersion: nil)))
+            phoneAnsweredUnreadably("this watch could not read its message")
             return
         }
         guard let message = message else { return }
@@ -376,6 +377,7 @@ final class PodLoanWatchController {
         case .nack:
 
             SportLog.event("loan", "phone could not read our message: the builds do not match, so the loan will not start")
+            phoneAnsweredUnreadably("it could not read the request")
         case .requestReceived(let received):
             phoneHasRequest(received)
         case .denied(let denied):

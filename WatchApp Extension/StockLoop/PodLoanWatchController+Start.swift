@@ -190,15 +190,33 @@ extension PodLoanWatchController {
             SportLog.event("loan", "the phone acknowledged an earlier Start request; still waiting on this one")
             return
         }
-        let wait = LoanControl.Wait.requestReceived.seconds
+        guard case .query(let query, _, _) = LoanControl.decide(LoanControl.Situation(device: .watch, trigger: .startAcknowledged)) else { return }
+        let wait = query.seconds
         // Testing: how long the phone's first answer took.
         SportLog.event("loan", String(format: "the phone has the request, %.1f s after Start; waiting up to %.0f s for its grant",
                                       attemptStartedAt.map { now().timeIntervalSince($0) } ?? -1, wait))
-        armRequestTimeout(wait)
+        armRequestTimeout(wait, trigger: .startAcknowledged)
     }
 
-    /// On `queue`. The timeout ends the request; a stored credential turns it into the offline offer.
-    func armRequestTimeout(_ timeout: TimeInterval) {
+    /// The phone answered the open request with a message this build cannot read (its grant, or its
+    /// own nack of the request): it is there, on another version. The request ends, and nothing that
+    /// answers silence is offered (`LoanControl.afterQuery`). On `queue`.
+    func phoneAnsweredUnreadably(_ what: String) {
+        guard phase == .requested else { return }
+        requestTimeoutWork?.cancel()
+        requestTimeoutWork = nil
+        returnToRestingPhase()
+        cancelStaleQueuedRequests(context: "the phone's answer was unreadable")
+        if case .tell(.appVersionsDiffer) = LoanControl.afterQuery(.unreadable, onSilence: .nothing) {
+            lastIdleNote = NSLocalizedString("Update Loop on the watch and iPhone to the same version, then try again. The iPhone answered, but this watch couldn't read it.", comment: "Glance: the phone answered the Start with a message this watch could not read")
+        }
+        SportLog.event("loan", "the phone answered the Start, but \(what): the apps may be on different versions; no offline start offered")
+        notifyUI()
+    }
+
+    /// On `queue`. The timeout ends the request; before the phone has said it has the request, a stored
+    /// credential turns it into the offline offer. `trigger` is the query being waited on.
+    func armRequestTimeout(_ timeout: TimeInterval, trigger: LoanControl.Trigger = .startTapped) {
         requestTimeoutWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self = self, self.phase == .requested else { return }
@@ -212,7 +230,7 @@ extension PodLoanWatchController {
             // Decided when the silence is known, with the copy as it is now: offer the offline start if this
             // watch holds a copy (its age is shown, not enforced), else say the phone did not answer.
             let dormant = self.storedDormantGrant()
-            let situation = LoanControl.Situation(device: .watch, trigger: .startTapped, watchHasStoredCopy: dormant != nil,
+            let situation = LoanControl.Situation(device: .watch, trigger: trigger, watchHasStoredCopy: dormant != nil,
                                                   watchReadsCGM: self.loopManager.cgmManager != nil)
             guard case .query(_, let onSilence, _) = LoanControl.decide(situation) else { return }
             if case .prompt(.startWithoutPhone) = LoanControl.afterQuery(.silence, onSilence: onSilence), let dormant {
@@ -223,6 +241,11 @@ extension PodLoanWatchController {
                 return
             }
 
+            if case .tell(.phoneDidNotFinishStart) = LoanControl.afterQuery(.silence, onSilence: onSilence) {
+                self.lastIdleNote = NSLocalizedString("Sport Mode didn't start. The iPhone answered but sent nothing more. Open Loop on the iPhone and try again.", comment: "Glance: the phone acknowledged the Start and then sent no grant")
+                SportLog.event("loan", "the phone had the request but sent no grant in \(Int(timeout)) s; no offline start offered")
+                return
+            }
             if case .tell(.noResponseFromPhoneAndNoCGM) = LoanControl.afterQuery(.silence, onSilence: onSilence) {
                 self.lastIdleNote = NSLocalizedString("No answer from iPhone. The watch isn't reading the CGM, so Sport Mode can't start without the iPhone.", comment: "Glance: loan request timed out and the watch has no CGM of its own")
                 SportLog.event("loan", "no answer from the phone in \(Int(timeout)) s and the watch reads no CGM; no offline start offered")

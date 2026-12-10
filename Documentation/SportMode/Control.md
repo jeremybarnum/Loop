@@ -243,7 +243,7 @@ Each situation lists:
 - **Afterwards:** pod held by watch, started without the phone · time without looping: 10 s plus the tap · looper sees: watch: on screen, the offer
 - **Status:** built · **Code:** watch `+Start`, `+Seize`, `LoanPushSender`
 - **Why:** The looper asked for Sport Mode and the phone cannot grant it. Starting from the stored copy is entering a mode, which needs the looper's tap (rule 6), so the system offers it as the alternative to the refused Start (rule 7). The query's silence decides when to offer, not the reachability flag, which says only whether the phone's app can take a live message this second. A watch not reading the sensor
-itself has nothing to dose from, so it offers nothing and says so. The offer answers the phone's silence, so it lasts only as long as the silence: the phone's next word of any kind (a refusal, a grant, a fresh copy, its status) withdraws it, the Start page asks the phone again, and a refusal is shown in the offer's place.
+itself has nothing to dose from, so it offers nothing and says so. The offer answers the phone's silence, so it lasts only as long as the silence: the phone's next word of any kind (a refusal, a grant, a fresh copy, its status) withdraws it, the Start page asks the phone again, and a refusal is shown in the offer's place. For the same reason it is never raised once the phone has answered: a phone that said it has the request and then sends no grant within 20 s did not finish its own work, and a reply the watch cannot read means the apps are on different versions. The watch says which, and the looper tries again.
 
 ### 3. Phone dies, no loan
 
@@ -642,6 +642,7 @@ loan would count the watch's own last doses as insulin it has no record of.
 | G | the phone's own bolus is still being given at the Start | phone | its pump's bolus state | deny the Start: "A bolus is still being given. Try again in N seconds." | phone | watch: on screen, the reason, with a haptic | built |
 | G | a command to the pod is unconfirmed at the Start | watch | its takeover reading of the pod | the loan starts; what the pod delivered beyond the records is counted as a bolus (§8); the phone reads the pod to settle its command, then lets go | watch | — | built |
 | G | the takeover fails on the watch | watch, then phone | the watch reports failure | the phone takes back at once | phone | watch: on screen, the reason | built |
+| G | the watch cannot read the grant (the apps are on different versions) | watch, then phone | the watch's answer that it could not read it | the phone takes back at once, as when the takeover fails; the watch offers no start without the phone | phone | watch: on screen, "Update Loop on the watch and iPhone to the same version" | built |
 | G | the looper cancels at the offline offer, and the grant arrives after that | watch | a grant for a Start no longer wanted | answer "takeover failed": Sport Mode is entered only by a tap, and the cancel withdrew it; a new Start asks afresh | phone | phone: takes the pod back at once, as above | built |
 | G | the grant is numbered at or below a loan the watch already knows | watch | a stale grant | answer "takeover failed" | phone | — | built |
 | G | the confirmation is lost | phone | the watch's report "I hold loan n" | treat the takeover as complete | watch | — | built |

@@ -202,3 +202,22 @@ final class LoanControlTests: XCTestCase {
         XCTAssertEqual(C.watchSilenceWarning, 20 * 60)
     }
 }
+
+// Rows 1 and 2 after the phone has answered (bench 12-09: "No answer from iPhone" and the offline
+// start offered while the phone, which had answered, had let go of the pod).
+extension LoanControlTests {
+
+    /// Once the phone has said it has the request, silence means its own work did not finish: the looper
+    /// is told, and the offline start, row 2's answer to the phone's absence, is not offered.
+    func testRows1And2_AfterThePhoneHasTheRequestSilenceOffersNoOfflineStart() {
+        let decision = LoanControl.decide(LoanControl.Situation(device: .watch, trigger: .startAcknowledged, watchHasStoredCopy: true))
+        XCTAssertEqual(decision, .query(.requestReceived, onSilence: .tell(.phoneDidNotFinishStart)))
+    }
+
+    /// An answer this build cannot read is the other device's word, not silence (row 2).
+    func testAnUnreadableAnswerIsNotSilence() {
+        XCTAssertEqual(LoanControl.afterQuery(.unreadable, onSilence: .prompt(.startWithoutPhone)), .tell(.appVersionsDiffer))
+        XCTAssertEqual(LoanControl.afterQuery(.unreadable, onSilence: .keepPodOnSilence, onHoldsNothing: .keepPodOnSilence),
+                       .tell(.appVersionsDiffer))
+    }
+}

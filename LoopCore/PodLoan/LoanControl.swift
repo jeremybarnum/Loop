@@ -74,6 +74,8 @@ public enum LoanControl {
     public enum Trigger: Equatable {
         // The watch's taps and events
         case startTapped
+        /// The phone said it has the watch's Start request: what is left is its grant.
+        case startAcknowledged
         case endTapped
         /// The watch app is back from being off (dead, or relaunched) with a loan saved.
         case backFromOff
@@ -182,6 +184,10 @@ public enum LoanControl {
         case phoneMayHaveTakenPod
         /// The watch's CGM has no valid sensor session yet; its note says what is missing.
         case sensorNotReady
+        /// The phone answered the Start and then sent no grant.
+        case phoneDidNotFinishStart
+        /// The other device answered with a message this build cannot read: the apps are on different versions.
+        case appVersionsDiffer
     }
 
     public enum Prompt: Equatable {
@@ -229,6 +235,8 @@ public enum LoanControl {
         case holdsNothing
         /// Anything else: the other device is there, and its message is acted on where it lands.
         case answered
+        /// A message from the other device that this build cannot read: it is there, on another version.
+        case unreadable
     }
 
     /// The one rule for answers. Silence, and "I hold it but cannot reach it" (rows 14, 20), lead to
@@ -240,6 +248,9 @@ public enum LoanControl {
         case .silence, .holdsPodButCannotReach: return onSilence
         case .holdsNothing: return onHoldsNothing ?? onSilence
         case .answered: return .nothing
+        // The other device is there, so nothing that answers silence applies (row 2: the offline offer
+        // lasts only as long as the silence); the looper is told what to do instead.
+        case .unreadable: return .tell(.appVersionsDiffer)
         }
     }
 
@@ -282,6 +293,13 @@ public enum LoanControl {
             guard s.watchHasSensorSession else { return .refuse(.sensorNotReady) }
             guard s.watchReadsCGM else { return .query(.startRequest, onSilence: .tell(.noResponseFromPhoneAndNoCGM)) }
             return .query(.startRequest, onSilence: s.watchHasStoredCopy ? .prompt(.startWithoutPhone) : .tell(.noResponseFromPhone))
+
+        // Rows 1 and 2 · The phone said it has the request. It is there, so its grant is waited for
+        // longer, and silence now means the phone's own work did not finish, not that the phone is away:
+        // nothing is offered that answers the phone's absence (the offline start is row 2's, for silence
+        // to the request itself). The looper is told to try again.
+        case (.watch, .startAcknowledged):
+            return .query(.requestReceived, onSilence: .tell(.phoneDidNotFinishStart))
 
         // Row 3 · The phone is dead or away and no loan runs. Deliberate exception: looping is safer,
         // but taking the pod would enter Sport Mode without a tap, and the watch cannot tell a dead phone

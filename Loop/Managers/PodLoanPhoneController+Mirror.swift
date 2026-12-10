@@ -265,6 +265,14 @@ extension PodLoanPhoneController {
         reclaimToOwner(alert: nil, reason: "the watch could not take the pod: \(failed.reason)")
     }
 
+    /// The watch answered with a nack while a grant is out: it cannot read this phone's messages, so it
+    /// cannot take the grant. Transfer G, "the takeover fails on the watch": take the pod back at once,
+    /// rather than at the first cycle past the grant's lease.
+    func handleWatchCouldNotRead() {
+        guard state == .grantOffered else { return }
+        reclaimToOwner(alert: nil, reason: "the watch could not read the grant: the apps may be on different versions")
+    }
+
     /// The watch's word by Apple push, from a watch that started a loan without this phone and has its
     /// own internet. Taken as the same message over WatchConnectivity would be, once it shows this phone's
     /// own offline-start credential and is recent; anything else is logged and dropped.

@@ -583,9 +583,8 @@ final class SeizeActivationTests: XCTestCase {
         controller.handleDormantGrant(fixtureDormant(issuedAt: Date().addingTimeInterval(-120), epoch: 3))
         controller.requestLoan(watchBuild: "late-refusal")
         _ = await controller.fencedSnapshot()
-        // The phone has the request; then nothing comes for the whole of the watch's second wait.
-        controller.handleIncoming(userInfo: try LoanMessage.requestReceived(RequestReceived(requestID: controller.openRequestID)).transportDictionary())
-        _ = await controller.fencedSnapshot()
+        // Nothing comes for the whole of the wait (once the phone has said it has the request, no offer
+        // is raised: see `testSilenceAfterRequestReceivedSaysThePhoneDidNotFinish`).
         waits.last?.perform()
         var snap = await controller.fencedSnapshot()
         XCTAssertNotNil(snap.seizeOfferIssuedAt, "precondition: the wait ended and the offer is up")

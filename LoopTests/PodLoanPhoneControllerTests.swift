@@ -5292,4 +5292,35 @@ extension PodLoanPhoneControllerTests {
         XCTAssertEqual(result?.0 ?? -1, 1.5, accuracy: 0.001, "60 of the bolus's 80 s fall in the window; the watch's zero temp covers the rest")
         XCTAssertEqual(result?.1, 1, "one record of this phone's own; the saved copy of the watch's is the watch's")
     }
+
+    /// The watch answered a grant with a nack: it cannot read this phone's messages, so it cannot take
+    /// the grant (transfer G, "the takeover fails on the watch"). The phone takes the pod back at once,
+    /// not at the first cycle past the grant's lease.
+    func testANackWhileAGrantIsOutTakesThePodBackAtOnce() throws {
+        let controller = makeController()
+        // A settle-window denial is retried, as `establishLoan` does.
+        for _ in 0..<25 {
+            controller.handleIncoming(userInfo: try LoanMessage.request(LoanRequest(watchBuild: "t")).transportDictionary())
+            waitUntil(timeout: 5, "an answer") {
+                switch self.lastSent() { case .grant?, .denied?: return true; default: return false }
+            }
+            if case .grant? = lastSent() { break }
+            spinMain(0.1)
+        }
+        guard case .grant? = lastSent() else { return XCTFail("expected a grant") }
+        XCTAssertEqual(controller.state, .grantOffered)
+
+        controller.handleIncoming(userInfo: try LoanMessage.nack(ProtocolNack(seenVersion: nil)).transportDictionary())
+        waitForState(controller, .owner)
+        XCTAssertNotNil(diagMatching("the watch could not read the grant"))
+    }
+
+    /// A nack with no grant out changes nothing.
+    func testANackWithNoGrantOutChangesNothing() throws {
+        let controller = makeController()
+        controller.handleIncoming(userInfo: try LoanMessage.nack(ProtocolNack(seenVersion: nil)).transportDictionary())
+        spinMain(0.2)
+        XCTAssertEqual(controller.state, .owner)
+        XCTAssertNil(diagMatching("loan abandoned"))
+    }
 }

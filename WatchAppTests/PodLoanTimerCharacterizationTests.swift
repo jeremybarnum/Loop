@@ -217,6 +217,42 @@ final class PodLoanTimerCharacterizationTests: XCTestCase {
         XCTAssertEqual(controller.phase, .requested)
     }
 
+    /// After the phone's "request received", the wait's end is not the phone's absence: the looper is
+    /// told the phone did not finish, and the note is not "No answer" (bench 12-09).
+    func testSilenceAfterRequestReceivedSaysThePhoneDidNotFinish() async throws {
+        let controller = await makeController()
+        let rec = TimerRecorder()
+        rec.install(on: controller)
+        controller.send = { _ in }
+
+        controller.requestLoan(watchBuild: "characterization")
+        await waitForArmed(rec, atLeast: 1)
+        controller.handleIncoming(userInfo: try LoanMessage.requestReceived(RequestReceived(requestID: controller.openRequestID)).transportDictionary())
+        await waitForArmed(rec, atLeast: 2)
+        rec.fire("request-timeout")
+
+        XCTAssertEqual(controller.phase, .idle)
+        XCTAssertNil(controller.seizeOffer, "no offline start after the phone answered")
+        XCTAssertTrue(controller.lastIdleNote?.contains("sent nothing more") == true, "got \(String(describing: controller.lastIdleNote))")
+    }
+
+    /// An answer this watch cannot read ends the request at once, without waiting it out as silence.
+    func testAnUnreadableAnswerEndsTheRequestWithoutAnOfflineOffer() async throws {
+        let controller = await makeController()
+        let rec = TimerRecorder()
+        rec.install(on: controller)
+        controller.send = { _ in }
+
+        controller.requestLoan(watchBuild: "characterization")
+        await waitForArmed(rec, atLeast: 1)
+        controller.handleIncoming(userInfo: [LoanProtocol.userInfoKey: Data("{\"protocolVersion\": -1}".utf8)])
+        await drain(controller)
+
+        XCTAssertEqual(controller.phase, .idle)
+        XCTAssertNil(controller.seizeOffer)
+        XCTAssertTrue(controller.lastIdleNote?.contains("same version") == true, "got \(String(describing: controller.lastIdleNote))")
+    }
+
     // MARK: - Harness integrity
 
     /// Firing through the recorder runs the seam's wrapper and has real effects.
