@@ -327,6 +327,11 @@ final class WatchDataManager: NSObject {
         context.cgmManagerState = self.deviceManager.cgmManager?.rawValue
         if let sharing = self.deviceManager.cgmManager as? ShareableDeviceControl, sharing.isConfigurationSharingEnabled {
             context.cgmConfiguration = sharing.exportConfiguration().rawValue
+        } else if let exclusive = self.deviceManager.cgmManager as? ExclusiveDeviceControl,
+                  exclusive.isConfigurationSharingEnabled, exclusive.hasDevice {
+            // SENSORLOAN (prototype): a sensor that serves one controller at a time. The watch builds
+            // its manager from this and leaves the sensor alone until it holds the pod.
+            context.cgmConfiguration = exclusive.exportConfiguration().rawValue
         }
         context.pumpHasDevice = podLoanPumpHasDevice
         context.pumpTitle = context.pumpHasDevice == nil ? nil : self.deviceManager.pumpManager?.localizedTitle

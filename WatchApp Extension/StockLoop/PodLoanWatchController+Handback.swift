@@ -284,6 +284,7 @@ extension PodLoanWatchController {
                           why: "the pod driver kept the pod, as a command to it is unconfirmed", at: "the release")
                 return
             }
+            WatchCGMHost.sensorFollowsPod(held: false)   // SENSORLOAN (prototype)
         }
         handbackRequested = false
         phase = .handingBack

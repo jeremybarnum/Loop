@@ -83,7 +83,7 @@ final class WatchCGMHost {
         // A new sensor or code, as the phone does it: the same manager, pointed at it. A second manager
         // would claim the same Bluetooth restore identifier while the first still holds it; watchOS
         // then gives the new one an unusable central until Loop is relaunched.
-        if let cgmManager, cgmManager.pluginIdentifier == configuration.managerIdentifier {
+        if let cgmManager = cgmManager as? (CGMManager & ShareableDeviceControl), cgmManager.pluginIdentifier == configuration.managerIdentifier {
             cgmManager.adoptConfiguration(configuration)
             log.default("CGM manager took the phone's new configuration in place (%{public}@)", configuration.managerIdentifier)
             builtFrom = configuration.state
@@ -101,6 +101,18 @@ final class WatchCGMHost {
         builtFrom = configuration.state
         install(manager)
         save(manager)
+    }
+
+    /// SENSORLOAN (prototype): a sensor that serves one controller at a time goes where the pod goes.
+    /// Taken when the watch takes the pod, released when it lets the pod go; the phone does the reverse.
+    nonisolated static func sensorFollowsPod(held: Bool) {
+        Task { @MainActor in
+            guard let control = shared.cgmManager as? ExclusiveDeviceControl else { return }
+            if held { control.takeControl() } else { control.releaseControl() }
+            shared.log.default("Sensor %{public}@ with the pod", held ? "taken" : "released")
+            WatchLogFile.append("[cgm] sensor \(held ? "taken" : "released") with the pod")
+            shared.updateStatusNote()
+        }
     }
 
     /// Takes the person's acknowledgement of an alert the watch's CGM raised.
