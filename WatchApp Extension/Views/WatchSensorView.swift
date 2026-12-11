@@ -38,7 +38,7 @@ struct WatchSensorView: View {
                 LabelValueRow("Next Reading") {
                     if let lastConnection = host.lastConnection {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
-                            Text(Self.countdown(to: Self.nextReading(after: lastConnection, now: context.date), now: context.date))
+                            Text(Self.countdown(to: Self.nextReading(after: lastConnection, interval: host.readingInterval, now: context.date), now: context.date))
                                 .monospacedDigit()
                         }
                     } else {
@@ -58,12 +58,11 @@ struct WatchSensorView: View {
         }
     }
 
-    /// The sensor's 5-minute cadence, counted from the last link-up, which comes a few seconds into a window.
-    static let readingInterval: TimeInterval = 5 * 60
-
-    static func nextReading(after lastConnection: Date, now: Date) -> Date {
+    /// The sensor's own cadence (`WatchCGMHost.readingInterval`: 5 minutes for a G7, 1 for a Libre 3),
+    /// counted from its last connection. Loop may take fewer of them than the sensor sends.
+    static func nextReading(after lastConnection: Date, interval: TimeInterval, now: Date) -> Date {
         let elapsed = max(0, now.timeIntervalSince(lastConnection))
-        return lastConnection.addingTimeInterval((floor(elapsed / readingInterval) + 1) * readingInterval)
+        return lastConnection.addingTimeInterval((floor(elapsed / interval) + 1) * interval)
     }
 
     static func countdown(to date: Date, now: Date) -> String {

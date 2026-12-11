@@ -10,6 +10,7 @@
 
 import LoopKit
 import LoopCore
+import os
 
 /// A CGM the watch reads itself, built from the phone's export: beside the phone (a manager that
 /// follows the phone's configuration as it changes), or in the phone's place while the watch holds
@@ -59,6 +60,36 @@ func watchCGMReadingIsFromAnotherSensor(_ manager: CGMManager?, readingDeviceNam
 
 func watchCGMSensorName(_ manager: CGMManager?) -> String? {
     manager?.cgmManagerStatus.device?.name
+}
+
+/// The model the CGM reports for its sensor ("G7", "ONE+", "Libre 3 Plus"): what the screens call it.
+func watchCGMShortName(_ manager: CGMManager?) -> String? {
+    manager?.cgmManagerStatus.device?.model
+}
+
+/// The watch's own sensor as the screens name and time it: the CGM's model, and how often the sensor
+/// reaches the watch, measured from its connections (a G7 connects every 5 minutes, a Libre 3 holds the
+/// link and sends every minute). Set by `WatchCGMHost`; read from any thread by the glance.
+struct WatchSensorRhythm: Sendable, Equatable {
+    var name: String
+    var interval: TimeInterval
+
+    static let unknown = WatchSensorRhythm(
+        name: NSLocalizedString("CGM", comment: "What the watch calls its sensor before it knows the model"),
+        interval: 5 * 60)
+
+    private static let lock = OSAllocatedUnfairLock(initialState: unknown)
+    static var current: WatchSensorRhythm {
+        get { lock.withLock { $0 } }
+        set { lock.withLock { $0 = newValue } }
+    }
+
+    /// The gap between two connections, as a whole number of minutes from 1 to 5; nil for a gap that
+    /// is part of one connection (under 45 s) or spans missed readings (over 6 minutes).
+    static func interval(fromGap gap: TimeInterval) -> TimeInterval? {
+        guard gap >= 45, gap <= 6 * 60 else { return nil }
+        return min(5 * 60, max(60, (gap / 60).rounded() * 60))
+    }
 }
 
 /// When the watch last had a link to the sensor, readings or not.

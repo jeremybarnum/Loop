@@ -38,6 +38,8 @@ final class WatchCGMHost {
     private(set) var sensorName: String?
     private(set) var statusNote: String?
     private(set) var lastConnection: Date?
+    /// How often the sensor reaches the watch, from the gap between its connections.
+    private(set) var readingInterval: TimeInterval = WatchSensorRhythm.unknown.interval
     private(set) var isSearchingForSensor = false
 
     /// Told when the CGM starts or stops searching for its sensor.
@@ -58,7 +60,15 @@ final class WatchCGMHost {
         isReadingDirectly = cgmManager != nil
         sensorName = watchCGMSensorName(cgmManager)
         statusNote = watchCGMStatusNote(cgmManager)
+        let previousConnection = lastConnection
         lastConnection = watchCGMLastConnection(cgmManager)
+        if let previousConnection, let lastConnection,
+           let interval = WatchSensorRhythm.interval(fromGap: lastConnection.timeIntervalSince(previousConnection)) {
+            readingInterval = interval
+        }
+        WatchSensorRhythm.current = WatchSensorRhythm(
+            name: watchCGMShortName(cgmManager) ?? WatchSensorRhythm.unknown.name,
+            interval: readingInterval)
         let searching = watchCGMIsSearching(cgmManager)
         if searching != isSearchingForSensor {
             isSearchingForSensor = searching
