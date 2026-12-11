@@ -109,10 +109,7 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidFinishLaunching() {
-        // BENCH CHECK 3 ONLY (emulator pod): no idle pod search, to learn whether watchOS's
-        // background wake limit depends on a running scan. Not saved; not for a real pod.
-        UserDefaults.standard.register(defaults: ["OmnipodKit.scanningEnabled": false])
-        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), pod search off (bench check 3)")
+        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 4")
         PowerLog.start()   // Testing: a power line every 10 seconds while the app runs
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
@@ -153,10 +150,12 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     // Testing: the app going behind the clock (or another app) and coming back, for the watch's log.
     func applicationDidEnterBackground() {
         RadioLog.app("behind the clock")
+        podLoanSetPodHeartbeat(true, reason: "behind the clock")   // BENCH CHECK 4
     }
 
     func applicationWillEnterForeground() {
         RadioLog.app("back from behind the clock")
+        podLoanSetPodHeartbeat(false, reason: "back from behind the clock")   // BENCH CHECK 4
     }
 
     func handleUserActivity(_ userInfo: [AnyHashable: Any]?) {

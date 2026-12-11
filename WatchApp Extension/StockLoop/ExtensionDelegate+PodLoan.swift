@@ -154,6 +154,15 @@ extension ExtensionDelegate {
         }
     }
 
+    /// BENCH CHECK 4: behind the clock the pod's delayed connection is asked to be the watch's clock; in
+    /// front it is withdrawn (the system ignores the delay for an app in front).
+    func podLoanSetPodHeartbeat(_ on: Bool, reason: String) {
+        guard FeatureFlags.sportModeEnabled, let session = stockLoopSession else { return }
+        Task { @MainActor in
+            session.loanController.setPodHeartbeat(on, reason: reason)
+        }
+    }
+
     /// Foreground transitions for SwiftUI pages.
     static let didBecomeActiveNotification = Notification.Name("com.loopkit.Loop.LoopWatch.didBecomeActive")
     static let willResignActiveNotification = Notification.Name("com.loopkit.Loop.LoopWatch.willResignActive")
