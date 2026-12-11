@@ -109,7 +109,10 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidFinishLaunching() {
-        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier)")
+        // BENCH CHECK 3 ONLY (emulator pod): no idle pod search, to learn whether watchOS's
+        // background wake limit depends on a running scan. Not saved; not for a real pod.
+        UserDefaults.standard.register(defaults: ["OmnipodKit.scanningEnabled": false])
+        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), pod search off (bench check 3)")
         PowerLog.start()   // Testing: a power line every 10 seconds while the app runs
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
