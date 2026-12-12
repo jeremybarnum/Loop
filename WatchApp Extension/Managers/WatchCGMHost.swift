@@ -208,6 +208,7 @@ extension WatchCGMHost: CGMManagerDelegate {
         os_log("%{public}@ %{public}@", log: OSLog(category: "WatchCGMDevice"), type: .default, String(describing: type), message)
         WatchLogFile.append("[cgm] \(deviceIdentifier ?? "-") \(type) \(message)")
         if message == "Sensor connected" { RadioLog.reached("sensor") }   // Testing
+        if message.hasPrefix("notify #") { BenchHoldChain.packetArrived() }   // BENCH CHECK 5
         completion?(nil)
     }
 
@@ -237,4 +238,79 @@ extension WatchCGMHost: CGMManagerDelegate {
     nonisolated func lookupAllUnacknowledgedUnretracted(managerIdentifier: String) async throws -> [PersistedAlert] { [] }
 
     nonisolated func recordRetractedAlert(_ alert: Alert, at date: Date) async throws {}
+}
+
+
+/// BENCH CHECK 5 (not for a pull request): can the app stay running behind the clock from one sensor packet
+/// to the next? Going behind the clock, and then each sensor packet, asks the watch for a new process hold
+/// (performExpiringActivity); once that hold is granted the one before it is let go. One log line per hold
+/// says how long it lasted and how it ended. Nothing here wakes the app: a broken chain is mended only by
+/// the next packet the watch chooses to wake the app for.
+enum BenchHoldChain {
+    private static let lock = NSLock()
+    private static var behindTheClock = false
+    private static var count = 0
+    private static var letGoOfLatest: (() -> Void)?
+    /// The longest one hold waits for the next packet.
+    private static let longest: TimeInterval = 90
+
+    static func wentBehindTheClock() {
+        lock.lock(); behindTheClock = true; lock.unlock()
+        take(why: "behind the clock")
+    }
+
+    static func cameToTheFront() {
+        lock.lock()
+        behindTheClock = false
+        let letGo = letGoOfLatest; letGoOfLatest = nil
+        lock.unlock()
+        letGo?()
+    }
+
+    static func packetArrived() {
+        lock.lock(); let behind = behindTheClock; lock.unlock()
+        if behind { take(why: "packet") }
+    }
+
+    private static func take(why: String) {
+        lock.lock()
+        count += 1
+        let n = count
+        let letGoOfPrevious = letGoOfLatest
+        let gate = DispatchSemaphore(value: 0)
+        let ended = BenchHoldEnd()
+        letGoOfLatest = { gate.signal() }
+        lock.unlock()
+
+        let asked = Date()
+        DispatchQueue.global(qos: .userInitiated).async {
+            ProcessInfo.processInfo.performExpiringActivity(withReason: "bench check 5 hold \(n)") { expired in
+                let age = Date().timeIntervalSince(asked)
+                if expired {
+                    // Either the hold was refused (this is the only call) or the watch is ending it (the
+                    // granted call below is still waiting and returns now).
+                    ended.set()
+                    WatchLogFile.append(String(format: "[hold] #%d (%@) ended by the watch %.1f s after it was asked for", n, why, age))
+                    gate.signal()
+                    return
+                }
+                letGoOfPrevious?()
+                let result = gate.wait(timeout: .now() + longest)
+                let held = Date().timeIntervalSince(asked)
+                if ended.byWatch { return }
+                if result == .timedOut {
+                    WatchLogFile.append(String(format: "[hold] #%d (%@) ran its %.0f s with no packet after it", n, why, held))
+                } else {
+                    WatchLogFile.append(String(format: "[hold] #%d (%@) granted in %.2f s, held %.1f s, let go", n, why, age, held))
+                }
+            }
+        }
+    }
+}
+
+private final class BenchHoldEnd: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    func set() { lock.lock(); value = true; lock.unlock() }
+    var byWatch: Bool { lock.lock(); defer { lock.unlock() }; return value }
 }

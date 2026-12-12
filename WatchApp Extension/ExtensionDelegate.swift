@@ -109,7 +109,7 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidFinishLaunching() {
-        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 4")
+        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 5")
         PowerLog.start()   // Testing: a power line every 10 seconds while the app runs
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
@@ -150,12 +150,13 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     // Testing: the app going behind the clock (or another app) and coming back, for the watch's log.
     func applicationDidEnterBackground() {
         RadioLog.app("behind the clock")
-        podLoanSetPodHeartbeat(true, reason: "behind the clock")   // BENCH CHECK 4
+        // BENCH CHECK 5: the pod heartbeat of check 4 is off; the app tries to stay running by a chain of holds.
+        BenchHoldChain.wentBehindTheClock()
     }
 
     func applicationWillEnterForeground() {
         RadioLog.app("back from behind the clock")
-        podLoanSetPodHeartbeat(false, reason: "back from behind the clock")   // BENCH CHECK 4
+        BenchHoldChain.cameToTheFront()   // BENCH CHECK 5
     }
 
     func handleUserActivity(_ userInfo: [AnyHashable: Any]?) {

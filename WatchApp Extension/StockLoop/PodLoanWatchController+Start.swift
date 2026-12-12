@@ -583,10 +583,7 @@ extension PodLoanWatchController {
             $0.phase = .active
             if let token { $0.seizeToken = token }
         }
-        // BENCH CHECK 4: a loan that starts with the app already behind the clock.
-        if WKApplication.shared().applicationState == .background {
-            setPodHeartbeat(true, reason: "takeover behind the clock")
-        }
+        // BENCH CHECK 5: the pod heartbeat of check 4 is not requested in this build.
     }
 
     /// The glance note when the takeover window closes with no pod answer. After a grant the phone takes the
