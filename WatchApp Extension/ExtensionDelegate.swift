@@ -109,7 +109,9 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidFinishLaunching() {
-        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 9, real sensor, a reading every 5 minutes behind the clock")
+        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 8 second try, real sensor, manager swap after 15 readings behind the clock")
+        // BENCH CHECK 6: the kept switch starts from where the app is now.
+        UserDefaults.standard.set(WKApplication.shared().applicationState == .background, forKey: "LibreLoopBenchStayRunningOn")
         PowerLog.start()   // Testing: a power line every 10 seconds while the app runs
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
@@ -151,11 +153,15 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     func applicationDidEnterBackground() {
         RadioLog.app("behind the clock")
         // BENCH CHECK 6: behind the clock the sensor code reads the sensor every 8 s to keep the app running.
+        // Kept as well as posted: the sensor code's listener is made with the first sensor link, and a
+        // switch posted before that was lost (loan 231).
+        UserDefaults.standard.set(true, forKey: "LibreLoopBenchStayRunningOn")
         NotificationCenter.default.post(name: Notification.Name("LibreLoopBenchStayRunning"), object: nil, userInfo: ["on": true])
     }
 
     func applicationWillEnterForeground() {
         RadioLog.app("back from behind the clock")
+        UserDefaults.standard.set(false, forKey: "LibreLoopBenchStayRunningOn")   // BENCH CHECK 6
         NotificationCenter.default.post(name: Notification.Name("LibreLoopBenchStayRunning"), object: nil, userInfo: ["on": false])   // BENCH CHECK 6
     }
 
