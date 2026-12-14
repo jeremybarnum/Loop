@@ -109,9 +109,7 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidFinishLaunching() {
-        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 12, real sensor, the link left to cycle and held with reads only from 150 s after a reading for Loop until the next one, backfill only after a gap, one connect request per sign-in, manager swap at a hang-up after 40 packets then every 100")
-        // BENCH CHECK 6: the kept switch starts from where the app is now.
-        UserDefaults.standard.set(WKApplication.shared().applicationState == .background, forKey: "LibreLoopBenchStayRunningOn")
+        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier)")
         PowerLog.start()   // Testing: a power line every 10 seconds while the app runs
         MainThreadLog.start()   // Testing: a line when the main thread is held half a second or more
         podLoanDidFinishLaunching()
@@ -152,17 +150,10 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     // Testing: the app going behind the clock (or another app) and coming back, for the watch's log.
     func applicationDidEnterBackground() {
         RadioLog.app("behind the clock")
-        // BENCH CHECK 6: behind the clock the sensor code reads the sensor every 8 s to keep the app running.
-        // Kept as well as posted: the sensor code's listener is made with the first sensor link, and a
-        // switch posted before that was lost (loan 231).
-        UserDefaults.standard.set(true, forKey: "LibreLoopBenchStayRunningOn")
-        NotificationCenter.default.post(name: Notification.Name("LibreLoopBenchStayRunning"), object: nil, userInfo: ["on": true])
     }
 
     func applicationWillEnterForeground() {
         RadioLog.app("back from behind the clock")
-        UserDefaults.standard.set(false, forKey: "LibreLoopBenchStayRunningOn")   // BENCH CHECK 6
-        NotificationCenter.default.post(name: Notification.Name("LibreLoopBenchStayRunning"), object: nil, userInfo: ["on": false])   // BENCH CHECK 6
     }
 
     func handleUserActivity(_ userInfo: [AnyHashable: Any]?) {

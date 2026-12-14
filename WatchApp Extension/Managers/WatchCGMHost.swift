@@ -238,4 +238,3 @@ extension WatchCGMHost: CGMManagerDelegate {
 
     nonisolated func recordRetractedAlert(_ alert: Alert, at date: Date) async throws {}
 }
-

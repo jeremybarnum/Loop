@@ -583,7 +583,6 @@ extension PodLoanWatchController {
             $0.phase = .active
             if let token { $0.seizeToken = token }
         }
-        // BENCH CHECK 5: the pod heartbeat of check 4 is not requested in this build.
     }
 
     /// The glance note when the takeover window closes with no pod answer. After a grant the phone takes the

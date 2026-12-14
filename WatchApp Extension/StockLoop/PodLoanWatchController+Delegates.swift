@@ -99,17 +99,7 @@ extension PodLoanWatchController: PumpManagerDelegate {
     }
 
     /// Cycles run on CGM readings, not the pod's heartbeat.
-    /// BENCH CHECK 4: a log line only, to see whether the pod's delayed connection wakes the watch app.
     func pumpManagerBLEHeartbeatDidFire(_ pumpManager: PumpManager) async {
-        let state = WKApplication.shared().applicationState
-        WatchLogFile.append("[heartbeat] pod heartbeat fired · app \(state == .active ? "in front" : state == .inactive ? "in front, screen off" : "in the background")")
-    }
-
-    /// BENCH CHECK 4: ask the pod for the heartbeat, or withdraw it. Only while this watch has the pod.
-    func setPodHeartbeat(_ on: Bool, reason: String) {
-        guard let pumpManager else { return }
-        pumpManager.setMustProvideBLEHeartbeat(on)
-        WatchLogFile.append("[heartbeat] pod heartbeat \(on ? "requested" : "withdrawn") · \(reason)")
     }
 
     /// Runtime comes from the sensor's and the pod's own Bluetooth wakes.
