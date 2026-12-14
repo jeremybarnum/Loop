@@ -109,7 +109,7 @@ class ExtensionDelegate: NSObject, WKApplicationDelegate {
     }
 
     func applicationDidFinishLaunching() {
-        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 12, real sensor, the link left to cycle and held with reads only from 150 s after a reading for Loop until the next one, backfill only after a gap, manager swap at a hang-up after 40 packets then every 100")
+        WatchLogFile.append("[app] launched, pid \(ProcessInfo.processInfo.processIdentifier), bench check 12, real sensor, the link left to cycle and held with reads only from 150 s after a reading for Loop until the next one, backfill only after a gap, one connect request per sign-in, manager swap at a hang-up after 40 packets then every 100")
         // BENCH CHECK 6: the kept switch starts from where the app is now.
         UserDefaults.standard.set(WKApplication.shared().applicationState == .background, forKey: "LibreLoopBenchStayRunningOn")
         PowerLog.start()   // Testing: a power line every 10 seconds while the app runs
