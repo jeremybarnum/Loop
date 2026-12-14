@@ -431,7 +431,7 @@ final class PodLoanWatchController {
             Task { await loopManager.retractStandingAlerts(ofPump: pumpIdentifier) }
         }
         pumpControl?.releaseControl()
-        WatchCGMHost.sensorFollowsPod(held: false)   // SENSORLOAN (prototype)
+        WatchCGMHost.sensorFollowsPod(held: false)   // SENSORLOAN
         // Still the driver's delegate: the release lets a command under way finish, and its report
         // must find one (the driver treats none as impossible). The callbacks ignore a released driver.
         pumpManager = nil

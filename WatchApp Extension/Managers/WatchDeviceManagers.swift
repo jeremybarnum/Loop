@@ -14,7 +14,7 @@ import os
 
 /// A CGM the watch reads itself, built from the phone's export: beside the phone (a manager that
 /// follows the phone's configuration as it changes), or in the phone's place while the watch holds
-/// the pod (SENSORLOAN, prototype: a sensor that serves one controller at a time).
+/// the pod (SENSORLOAN: a sensor that serves one controller at a time).
 typealias WatchCGMManager = CGMManager & PluginConfigurationSharing
 
 /// By the manager's `pluginIdentifier`, which is what its export carries.

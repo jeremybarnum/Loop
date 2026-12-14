@@ -21,7 +21,7 @@ extension WatchDataManager {
             // A phone that has released the pump does not warn that it is not looping.
             pumpControlChanged: { [weak self] released in
                 Task { @MainActor in
-                    // SENSORLOAN (prototype): a sensor that serves one controller at a time goes
+                    // SENSORLOAN: a sensor that serves one controller at a time goes
                     // where the pod goes. Released here, it advertises for the watch; taken back
                     // here once the pod is.
                     if let sensor = self?.deviceManager.cgmManager as? ExclusiveDeviceControl {
@@ -145,7 +145,7 @@ extension WatchDataManager {
 
             watchReadsCGM: { [weak self] in
                 (self?.deviceManager.cgmManager as? ShareableDeviceControl)?.isConfigurationSharingEnabled == true
-                    || (self?.deviceManager.cgmManager as? ExclusiveDeviceControl)?.hasDevice == true   // SENSORLOAN (prototype)
+                    || (self?.deviceManager.cgmManager as? ExclusiveDeviceControl)?.hasDevice == true   // SENSORLOAN
             },
             // Without the reader, a clear from the wrist could never switch the phone's override off.
             scheduleOverride: { [weak self] in self?.temporaryPresetsManager.scheduleOverride },
