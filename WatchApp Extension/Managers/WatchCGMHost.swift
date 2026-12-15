@@ -38,9 +38,15 @@ final class WatchCGMHost {
     private(set) var sensorName: String?
     private(set) var statusNote: String?
     private(set) var lastConnection: Date?
-    /// How often the sensor reaches the watch, from the gap between its connections.
-    private(set) var readingInterval: TimeInterval = WatchSensorRhythm.unknown.interval
+    /// The sensor's model, as the screens name it ("G7", "Libre 3 Plus"); "CGM" until the CGM reports one.
+    private(set) var sensorModel = WatchCGMHost.unknownModel
     private(set) var isSearchingForSensor = false
+
+    static let unknownModel = NSLocalizedString("CGM", comment: "What the watch calls its sensor before it knows the model")
+
+    /// Told when a CGM taken for a loan has signed in to its sensor (`ExclusiveDeviceControl.isControlReady`).
+    @ObservationIgnored
+    var sensorDidBecomeReady: (() -> Void)?
 
     /// Told when the CGM starts or stops searching for its sensor.
     @ObservationIgnored
@@ -60,15 +66,8 @@ final class WatchCGMHost {
         isReadingDirectly = cgmManager != nil
         sensorName = watchCGMSensorName(cgmManager)
         statusNote = watchCGMStatusNote(cgmManager)
-        let previousConnection = lastConnection
         lastConnection = watchCGMLastConnection(cgmManager)
-        if let previousConnection, let lastConnection,
-           let interval = WatchSensorRhythm.interval(fromGap: lastConnection.timeIntervalSince(previousConnection)) {
-            readingInterval = interval
-        }
-        WatchSensorRhythm.current = WatchSensorRhythm(
-            name: watchCGMShortName(cgmManager) ?? WatchSensorRhythm.unknown.name,
-            interval: readingInterval)
+        sensorModel = watchCGMShortName(cgmManager) ?? Self.unknownModel
         let searching = watchCGMIsSearching(cgmManager)
         if searching != isSearchingForSensor {
             isSearchingForSensor = searching
@@ -113,16 +112,30 @@ final class WatchCGMHost {
         save(manager)
     }
 
-    /// A sensor that serves one controller at a time goes where the pod goes.
-    /// Taken when the watch takes the pod, released when it lets the pod go; the phone does the reverse.
-    nonisolated static func sensorFollowsPod(held: Bool) {
-        Task { @MainActor in
-            guard let control = shared.cgmManager as? ExclusiveDeviceControl else { return }
-            if held { control.takeControl() } else { control.releaseControl() }
-            shared.log.default("Sensor %{public}@ with the pod", held ? "taken" : "released")
-            WatchLogFile.append("[cgm] sensor \(held ? "taken" : "released") with the pod")
-            shared.updateStatusNote()
-        }
+    /// A CGM whose sensor serves one controller at a time is held by whichever device runs the loop: taken when
+    /// this watch's loan starts, released when it ends. The pump moves by its own calls; nothing here depends on
+    /// which pump it is, and a CGM that is also the pump moves with the pump.
+    func loanHoldsSensor(_ held: Bool, pump: PumpManager?) {
+        guard let control = cgmManager as? ExclusiveDeviceControl,
+              (control as AnyObject) !== (pump as AnyObject?) else { return }
+        if held { control.takeControl() } else { control.releaseControl() }
+        log.default("Sensor %{public}@ for the loan", held ? "taken" : "released")
+        WatchLogFile.append("[cgm] sensor \(held ? "taken" : "released") for the loan")
+        updateStatusNote()
+    }
+
+    /// Taking this watch's CGM for a loan means finding its sensor first: the kit's answer for the export the
+    /// watch built it from. False for a CGM read beside the phone.
+    var sensorTakeNeedsSearch: Bool {
+        guard let manager = cgmManager, let type = type(of: manager) as? ExclusiveDeviceControl.Type,
+              let builtFrom else { return false }
+        let configuration = SharedPluginConfiguration(managerIdentifier: manager.pluginIdentifier, asOf: Date(), state: builtFrom)
+        return type.takeControlNeedsSearch(adopting: configuration, localState: manager.localState)
+    }
+
+    /// A CGM taken for a loan has signed in to its sensor since the take. True for a CGM read beside the phone.
+    var isSensorReady: Bool {
+        (cgmManager as? ExclusiveDeviceControl)?.isControlReady ?? true
     }
 
     /// Takes the person's acknowledgement of an alert the watch's CGM raised.
@@ -191,6 +204,11 @@ extension WatchCGMHost: CGMManagerDelegate {
         guard manager === cgmManager else { return }
         save(manager)
         updateStatusNote()
+    }
+
+    func deviceManagerControlDidBecomeReady(_ manager: DeviceManager) async {
+        guard (manager as AnyObject) === (cgmManager as AnyObject?) else { return }
+        sensorDidBecomeReady?()
     }
 
     nonisolated func credentialStoragePrefix(for manager: CGMManager) -> String {

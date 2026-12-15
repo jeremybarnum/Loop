@@ -14,6 +14,24 @@ import LoopKit
 import LoopCore
 
 extension WatchDataManager {
+    /// A CGM whose sensor serves one controller at a time is held by whichever device runs the loop: released
+    /// when a loan starts, if the watch was sent what it needs to reach the sensor, and taken back when the loan
+    /// ends. Nothing here depends on which pump is lent; a CGM that is also the pump moves with the pump.
+    @MainActor
+    func sensorFollowsLoan(lent: Bool) {
+        guard let sensor = deviceManager.cgmManager as? ExclusiveDeviceControl,
+              (sensor as AnyObject) !== (deviceManager.pumpManager as AnyObject?) else { return }
+        if lent {
+            guard sensor.isConfigurationSharingEnabled, sensor.hasDevice, !sensor.isControlReleased else { return }
+            sensor.releaseControl()
+            PhoneLog.event("loan", "sensor released for the loan")
+        } else {
+            guard sensor.isControlReleased else { return }
+            sensor.takeControl()
+            PhoneLog.event("loan", "sensor taken back at the loan's end")
+        }
+    }
+
     func makePodLoanController() -> PodLoanPhoneController {
         let controller = PodLoanPhoneController(dependencies: .init(
             pumpManager: { [weak self] in self?.deviceManager.pumpManager },
@@ -21,13 +39,8 @@ extension WatchDataManager {
             // A phone that has released the pump does not warn that it is not looping.
             pumpControlChanged: { [weak self] released in
                 Task { @MainActor in
-                    // A sensor that serves one controller at a time goes
-                    // where the pod goes. Released here, it advertises for the watch; taken back
-                    // here once the pod is.
-                    if let sensor = self?.deviceManager.cgmManager as? ExclusiveDeviceControl {
-                        if released { sensor.releaseControl() } else { sensor.takeControl() }
-                        PhoneLog.event("loan", released ? "sensor released with the pod" : "sensor taken back with the pod")
-                    }
+                    // The phone lets go of the pump only for a loan, so this is the loan's start and end.
+                    self?.sensorFollowsLoan(lent: released)
                     guard let alertManager = self?.deviceManager.alertManager else { return }
                     if released {
                         alertManager.removeLoopNotRunningNotificationsForReleasedPump()

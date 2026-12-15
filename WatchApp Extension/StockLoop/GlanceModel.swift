@@ -415,7 +415,7 @@ final class GlanceViewModel: ObservableObject {
                 f.unitsStyle = .abbreviated
                 idle.seizeOfferAgeText = f.string(from: Date().timeIntervalSince(issued)) ?? "?"
             }
-            if snap.pumpFirstContactExpected { idle.firstContactNote = PodLoanWatchController.firstContactStartNote }
+            idle.firstContactNote = PodLoanWatchController.firstContactNote(pump: snap.pumpFirstContactExpected, sensor: snap.sensorFirstContactExpected)
             state = idle
         // One UI phase for both, so a slow takeover does not look like a failure.
         case .requested, .takingOver:
@@ -457,7 +457,7 @@ final class GlanceViewModel: ObservableObject {
             }
             restIdle.sensorWait = wait
             restIdle.bgFromOldSensor = phoneReadingFromAnotherSensor
-            if snap.pumpFirstContactExpected { restIdle.firstContactNote = PodLoanWatchController.firstContactStartNote }
+            restIdle.firstContactNote = PodLoanWatchController.firstContactNote(pump: snap.pumpFirstContactExpected, sensor: snap.sensorFirstContactExpected)
             state = restIdle
         // The phone took the pod back. Nothing is left to offer the user and nothing is
         // cancellable — only the records are still owed — so the page says exactly that.
@@ -602,12 +602,12 @@ final class GlanceViewModel: ObservableObject {
         return s
     }
 
-    /// From the sensor's own cadence (`WatchSensorRhythm`). `firstConnect` suppresses the countdown, which reads as a promise.
-    static func sensorEtaText(lastReading: Date?, now: Date, firstConnect: Bool = false, sensor: WatchSensorRhythm = .current) -> String? {
-        let cadence = sensor.interval
+    /// From Loop's 5-minute reading grid. `firstConnect` suppresses the countdown, which reads as a promise.
+    static func sensorEtaText(lastReading: Date?, now: Date, firstConnect: Bool = false, sensorName: String? = nil) -> String? {
+        let cadence: TimeInterval = 5 * 60
+        let name = sensorName ?? WatchCGMHost.shared.sensorModel
         guard let last = lastReading, last <= now else {
-            return String(format: NSLocalizedString("%@ typically within %d min", comment: "Glance prediction without a prior reading (1: sensor model, e.g. G7; 2: minutes)"),
-                          sensor.name, Int(2 * cadence / 60))
+            return String(format: NSLocalizedString("%@ typically within 10 min", comment: "Glance prediction without a prior reading (1: sensor model, e.g. G7)"), name)
         }
         let untilNext = cadence - now.timeIntervalSince(last).truncatingRemainder(dividingBy: cadence)
         if firstConnect {
@@ -615,16 +615,17 @@ final class GlanceViewModel: ObservableObject {
         }
         let seconds = Int(untilNext.rounded())
         guard seconds > 10 else {
-            return String(format: NSLocalizedString("%@ due about now", comment: "Glance prediction when the next reading is imminent (1: sensor model)"), sensor.name)
+            return String(format: NSLocalizedString("%@ due about now", comment: "Glance prediction when the next reading is imminent (1: sensor model)"), name)
         }
         return String(format: NSLocalizedString("%@ in ~%d:%02d", comment: "Glance countdown to the sensor's next expected reading (1: sensor model; min, sec)"),
-                      sensor.name, seconds / 60, seconds % 60)
+                      name, seconds / 60, seconds % 60)
     }
 
     /// The ring is the last cycle's `LoopCompletionFreshness`, as on the phone; glucose age is shown
     /// separately. A pure function of its arguments.
     static func activeState(data: WatchLoopManager.GlanceData, cob: Double?, now: Date, phoneGlucoseDate: Date? = nil,
-                            unit: LoopUnit = .milligramsPerDeciliter, sensor: WatchSensorRhythm = .current) -> GlanceUIState {
+                            unit: LoopUnit = .milligramsPerDeciliter, sensorName: String? = nil) -> GlanceUIState {
+        let sensorName = sensorName ?? WatchCGMHost.shared.sensorModel
         var s = GlanceUIState()
         s.overrideLabel = data.overrideLabel
         s.overrideSymbol = data.overrideSymbol
@@ -675,14 +676,14 @@ final class GlanceViewModel: ObservableObject {
         }
         if isStale {
             if let age = age {
-                s.staleAgeText = String(format: NSLocalizedString("%d min ago — no direct %@", comment: "Glance stale-glucose age line (2: sensor model, e.g. G7)"), Int(age / 60), sensor.name)
+                s.staleAgeText = String(format: NSLocalizedString("%d min ago — no direct %@", comment: "Glance stale-glucose age line (2: sensor model, e.g. G7)"), Int(age / 60), sensorName)
             } else {
-                s.staleAgeText = String(format: NSLocalizedString("no direct %@ reading yet", comment: "Glance line before the first direct reading (1: sensor model, e.g. G7)"), sensor.name)
+                s.staleAgeText = String(format: NSLocalizedString("no direct %@ reading yet", comment: "Glance line before the first direct reading (1: sensor model, e.g. G7)"), sensorName)
             }
 
             // Past a missed window the grid predicts nothing.
             let missedAWindow = (age ?? .infinity) > 8 * 60
-            s.sensorEtaText = sensorEtaText(lastReading: data.glucoseDate ?? phoneGlucoseDate, now: now, firstConnect: missedAWindow, sensor: sensor)
+            s.sensorEtaText = sensorEtaText(lastReading: data.glucoseDate ?? phoneGlucoseDate, now: now, firstConnect: missedAWindow, sensorName: sensorName)
 
         // An eventual is only offered against a FRESH reading. A prediction from a stale input is
         // not a weaker prediction, it is a different question.
@@ -694,7 +695,7 @@ final class GlanceViewModel: ObservableObject {
         if !isStale, let age = age {
             switch s.bgSource {
             case .directG7:
-                s.sensorEtaText = String(format: NSLocalizedString("%@ direct · %dm", comment: "Glance provenance line for a fresh direct reading (1: sensor model, e.g. G7; 2: minutes ago)"), sensor.name, Int(age / 60))
+                s.sensorEtaText = String(format: NSLocalizedString("%@ direct · %dm", comment: "Glance provenance line for a fresh direct reading (1: sensor model, e.g. G7; 2: minutes ago)"), sensorName, Int(age / 60))
             case .phoneRelay:
                 s.sensorEtaText = String(format: NSLocalizedString("via iPhone · %dm", comment: "Glance provenance line when the phone is relaying in a gap in the watch's own readings (1: minutes ago)"), Int(age / 60))
             case .none:

@@ -245,14 +245,21 @@ final class PodLoanWatchController {
     /// Reported to the phone at the next opportunity.
     var pendingInterruptedTakeoverEpoch: Int?
 
-    /// First contact must find the pod, which needs the screen on. Queue-confined.
+    /// First contact must find the pod or the sensor, which needs the screen on. Queue-confined.
     var takeoverFirstContact = false
     var takeoverPodReached = false
+    /// This takeover must find the sensor too, and waits until it has signed in.
+    var takeoverSensorFirstContact = false
     var takeoverNudges = 0
     /// The standing copy's pump export, read once from disk and replaced with each refresh.
     lazy var standingPumpConfiguration: SharedPluginConfiguration? = storedDormantGrant()?.grant.sharedPumpConfiguration
     /// Seam: whether the watch's own CGM reports a valid sensor session (called on main).
     var watchHasSensorSession: () -> Bool = { true }
+    /// Seams for a CGM whose sensor serves one controller at a time (`WatchCGMHost`): hold it for the loan or
+    /// let it go, whether taking it means finding the sensor, and whether it has signed in since the take.
+    var loanHoldsSensor: (_ held: Bool, _ pump: PumpManager?) -> Void = { _, _ in }
+    var sensorTakeNeedsSearch: () -> Bool = { false }
+    var isSensorReady: () -> Bool = { true }
     /// Seams: is the app on screen right now, and the tap itself.
     var isWatchAppActive: () -> Bool = { WKExtension.shared().applicationState == .active }
     var playTakeoverNudge: () -> Void = { WKInterfaceDevice.current().play(.notification) }
@@ -431,7 +438,7 @@ final class PodLoanWatchController {
             Task { await loopManager.retractStandingAlerts(ofPump: pumpIdentifier) }
         }
         pumpControl?.releaseControl()
-        WatchCGMHost.sensorFollowsPod(held: false)
+        loanHoldsSensor(false, pumpManager)
         // Still the driver's delegate: the release lets a command under way finish, and its report
         // must find one (the driver treats none as impossible). The callbacks ignore a released driver.
         pumpManager = nil

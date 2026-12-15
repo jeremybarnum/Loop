@@ -284,8 +284,9 @@ extension PodLoanWatchController {
                           why: "the pod driver kept the pod, as a command to it is unconfirmed", at: "the release")
                 return
             }
-            WatchCGMHost.sensorFollowsPod(held: false)
         }
+        // Before the final offer, as the pump: the phone takes the sensor back with the hand-back.
+        loanHoldsSensor(false, manager)
         handbackRequested = false
         phase = .handingBack
 
