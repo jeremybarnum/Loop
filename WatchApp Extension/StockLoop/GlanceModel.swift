@@ -424,7 +424,7 @@ final class GlanceViewModel: ObservableObject {
                                               startedAt: snap.startedAt,
                                               now: Date())
             starting.takeoverHint = snap.takeoverHint
-            starting.takeoverHintDone = snap.takeoverPodReached
+            starting.takeoverHintDone = snap.takeoverSearchesDone
             state = starting
         // The pod stays here until the phone acks the records; the notes say so.
         case .handingBack:

@@ -265,34 +265,53 @@ extension PodLoanWatchController {
         return watchTakeControlNeedsSearch(adopting: configuration, localState: pumpLocalState(for: configuration))
     }
 
-    static let firstContactStartNote = NSLocalizedString(
-        "New pod — keep your wrist up after Start",
-        comment: "Glance note above Start when this watch has never connected to the current pod")
-
-    static let sensorFirstContactStartNote = NSLocalizedString(
-        "New sensor — keep your wrist up after Start",
-        comment: "Glance note above Start when this watch has never connected to the current sensor")
-
-    /// The note above Start for a first contact, the pump's first.
+    /// The note above Start when the takeover will have to find the pump, the sensor or both, which needs the
+    /// screen on. "Pump" and "sensor" are the kinds of device, whatever their kits.
     static func firstContactNote(pump: Bool, sensor: Bool) -> String? {
-        pump ? firstContactStartNote : sensor ? sensorFirstContactStartNote : nil
+        switch (pump, sensor) {
+        case (true, true):
+            return NSLocalizedString("New pump and sensor — keep your wrist up after Start",
+                                     comment: "Glance note above Start when this watch has never connected to the current pump or sensor")
+        case (true, false):
+            return NSLocalizedString("New pump — keep your wrist up after Start",
+                                     comment: "Glance note above Start when this watch has never connected to the current pump")
+        case (false, true):
+            return NSLocalizedString("New sensor — keep your wrist up after Start",
+                                     comment: "Glance note above Start when this watch has never connected to the current sensor")
+        case (false, false):
+            return nil
+        }
     }
 
-    /// The hint under the takeover bar; only a first contact needs one.
-    static func takeoverHint(firstContact: Bool, podReached: Bool, nudged: Bool) -> String? {
-        guard firstContact else { return nil }
-        if podReached {
-            return NSLocalizedString("Pod found — you can lower your wrist.", comment: "Glance: takeover reached the pod")
+    /// The hint under the takeover bar while it searches: what is still to be found, and what already is. Only a
+    /// search needs the screen, so a takeover with none says nothing.
+    static func takeoverHint(pumpSearch: Bool, sensorSearch: Bool, pumpFound: Bool, sensorFound: Bool, nudged: Bool) -> String? {
+        guard pumpSearch || sensorSearch else { return nil }
+        let pumpMissing = pumpSearch && !pumpFound
+        let sensorMissing = sensorSearch && !sensorFound
+        if !pumpMissing && !sensorMissing {
+            return NSLocalizedString("Found — you can lower your wrist.", comment: "Glance: the takeover found every device it had to search for")
         }
         if nudged {
             return NSLocalizedString("Raise your wrist to finish connecting.", comment: "Glance: first takeover stuck with the screen off")
         }
-        return NSLocalizedString("Keep your wrist up until the pod is found.", comment: "Glance: first takeover of a pod")
+        switch (pumpMissing, sensorMissing) {
+        case (true, true):
+            return NSLocalizedString("Keep your wrist up until the pump and sensor are found.", comment: "Glance: takeover searching for a new pump and a new sensor")
+        case (true, false):
+            return sensorSearch
+                ? NSLocalizedString("Sensor found. Keep your wrist up until the pump is found.", comment: "Glance: takeover found the new sensor, still searching for the new pump")
+                : NSLocalizedString("Keep your wrist up until the pump is found.", comment: "Glance: takeover searching for a new pump")
+        default:
+            return pumpSearch
+                ? NSLocalizedString("Pump found. Keep your wrist up until the sensor is found.", comment: "Glance: takeover found the new pump, still searching for the new sensor")
+                : NSLocalizedString("Keep your wrist up until the sensor is found.", comment: "Glance: takeover searching for a new sensor")
+        }
     }
 
-    /// Tap the wrist only while the pod is unreached and the screen is off, at most twice.
-    static func shouldNudgeTakeover(podReached: Bool, appActive: Bool, nudgesSoFar: Int) -> Bool {
-        !podReached && !appActive && nudgesSoFar < 2
+    /// Tap the wrist only while a search is unfinished and the screen is off, at most twice.
+    static func shouldNudgeTakeover(searchesDone: Bool, appActive: Bool, nudgesSoFar: Int) -> Bool {
+        !searchesDone && !appActive && nudgesSoFar < 2
     }
 
     /// `LoopSettings.rawValue` drops the schedules and insulin model, so the supplement carries them.
@@ -536,6 +555,7 @@ extension PodLoanWatchController {
         // takeover waits for it as well, so a loan never starts that cannot read glucose.
         let discoverSensor = sensorTakeNeedsSearch()
         takeoverFirstContact = discover || discoverSensor
+        takeoverPumpFirstContact = discover
         takeoverSensorFirstContact = discoverSensor
         takeoverPodReached = false
         takeoverNudges = 0
@@ -550,7 +570,7 @@ extension PodLoanWatchController {
             for delay in [8.0] {
                 schedule(after: delay, label: "takeover-nudge") { [weak self] in
                     guard let self = self, self.phase == .takingOver, self.epoch == grant.epoch,
-                          Self.shouldNudgeTakeover(podReached: self.takeoverDevicesReached, appActive: self.isWatchAppActive(),
+                          Self.shouldNudgeTakeover(searchesDone: self.takeoverSearchesDone, appActive: self.isWatchAppActive(),
                                                    nudgesSoFar: self.takeoverNudges) else { return }
                     self.takeoverNudges += 1
                     self.playTakeoverNudge()
@@ -572,9 +592,9 @@ extension PodLoanWatchController {
         takeoverRetryAction = nil
     }
 
-    /// The pod has been reached, and the sensor too when this takeover had to find it.
-    var takeoverDevicesReached: Bool {
-        takeoverPodReached && takeoverSensorReady
+    /// Every device this takeover had to search for has been found: the rest works with the wrist down.
+    var takeoverSearchesDone: Bool {
+        (!takeoverPumpFirstContact || takeoverPodReached) && takeoverSensorReady
     }
 
     /// True unless this takeover has to find the sensor and it has not signed in yet.
@@ -601,11 +621,11 @@ extension PodLoanWatchController {
         retryTakeoverReadNow()
     }
 
-    /// Once every device is reached, whatever is left of the takeover works with the wrist down.
+    /// A device was reached: the hint moves on, and once every search is done the screen is no longer asked for.
     private func deviceReachedDuringTakeover() {
-        guard takeoverDevicesReached else { return }
-        TakeoverScreenAlert.disarm()
-        if takeoverFirstContact { notifyUI() }
+        guard takeoverFirstContact else { return }
+        if takeoverSearchesDone { TakeoverScreenAlert.disarm() }
+        notifyUI()
     }
 
     private func retryTakeoverReadNow() {

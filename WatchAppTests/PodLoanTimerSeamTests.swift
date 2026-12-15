@@ -141,28 +141,43 @@ final class PodLoanTimerSeamTests: XCTestCase {
 @MainActor
 final class TakeoverDiscoveryHintTests: XCTestCase {
 
+    private func hint(pump: Bool = false, sensor: Bool = false, pumpFound: Bool = false, sensorFound: Bool = false,
+                      nudged: Bool = false) -> String? {
+        PodLoanWatchController.takeoverHint(pumpSearch: pump, sensorSearch: sensor, pumpFound: pumpFound,
+                                            sensorFound: sensorFound, nudged: nudged)
+    }
+
     func testAPodWithASavedHandleSaysNothing() {
-        XCTAssertNil(PodLoanWatchController.takeoverHint(firstContact: false, podReached: false, nudged: false))
-        XCTAssertNil(PodLoanWatchController.takeoverHint(firstContact: false, podReached: true, nudged: true),
-                     "a handle connect needs no screen, so even a slow one asks nothing")
+        XCTAssertNil(hint())
+        XCTAssertNil(hint(pumpFound: true, nudged: true), "a handle connect needs no screen, so even a slow one asks nothing")
     }
 
     func testFirstContactAsksForTheWristThenReleasesIt() {
-        XCTAssertEqual(PodLoanWatchController.takeoverHint(firstContact: true, podReached: false, nudged: false)?
-            .contains("Keep your wrist up"), true)
-        XCTAssertEqual(PodLoanWatchController.takeoverHint(firstContact: true, podReached: false, nudged: true)?
-            .contains("Raise your wrist"), true, "after the tap the ask changes")
-        XCTAssertEqual(PodLoanWatchController.takeoverHint(firstContact: true, podReached: true, nudged: true)?
-            .contains("lower your wrist"), true, "once the pod is reached the rest needs no screen")
+        XCTAssertEqual(hint(pump: true), "Keep your wrist up until the pump is found.")
+        XCTAssertEqual(hint(pump: true, nudged: true)?.contains("Raise your wrist"), true, "after the tap the ask changes")
+        XCTAssertEqual(hint(pump: true, pumpFound: true, nudged: true)?.contains("lower your wrist"), true,
+                       "once the pump is found the rest needs no screen")
+    }
+
+    /// A new pump and a new sensor: the hint names what is still missing, and lets the wrist down only when both
+    /// are found. A sensor alone is named as the pump is.
+    func testANewPumpAndSensorAreNamedUntilBothAreFound() {
+        XCTAssertEqual(hint(pump: true, sensor: true), "Keep your wrist up until the pump and sensor are found.")
+        XCTAssertEqual(hint(pump: true, sensor: true, pumpFound: true), "Pump found. Keep your wrist up until the sensor is found.")
+        XCTAssertEqual(hint(pump: true, sensor: true, sensorFound: true), "Sensor found. Keep your wrist up until the pump is found.")
+        XCTAssertEqual(hint(pump: true, sensor: true, pumpFound: true, sensorFound: true), "Found — you can lower your wrist.")
+        XCTAssertEqual(hint(sensor: true), "Keep your wrist up until the sensor is found.")
+        XCTAssertEqual(hint(sensor: true, pumpFound: true), "Keep your wrist up until the sensor is found.",
+                       "a known pump answering is not news")
     }
 
     func testTheTapFiresOnlyWhenItCanHelp() {
-        XCTAssertTrue(PodLoanWatchController.shouldNudgeTakeover(podReached: false, appActive: false, nudgesSoFar: 0))
-        XCTAssertFalse(PodLoanWatchController.shouldNudgeTakeover(podReached: true, appActive: false, nudgesSoFar: 0),
+        XCTAssertTrue(PodLoanWatchController.shouldNudgeTakeover(searchesDone: false, appActive: false, nudgesSoFar: 0))
+        XCTAssertFalse(PodLoanWatchController.shouldNudgeTakeover(searchesDone: true, appActive: false, nudgesSoFar: 0),
                        "reached: the rest works with the wrist down")
-        XCTAssertFalse(PodLoanWatchController.shouldNudgeTakeover(podReached: false, appActive: true, nudgesSoFar: 0),
+        XCTAssertFalse(PodLoanWatchController.shouldNudgeTakeover(searchesDone: false, appActive: true, nudgesSoFar: 0),
                        "screen on: the scan is already active")
-        XCTAssertFalse(PodLoanWatchController.shouldNudgeTakeover(podReached: false, appActive: false, nudgesSoFar: 2),
+        XCTAssertFalse(PodLoanWatchController.shouldNudgeTakeover(searchesDone: false, appActive: false, nudgesSoFar: 2),
                        "twice at most")
     }
 }

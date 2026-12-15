@@ -248,7 +248,8 @@ final class PodLoanWatchController {
     /// First contact must find the pod or the sensor, which needs the screen on. Queue-confined.
     var takeoverFirstContact = false
     var takeoverPodReached = false
-    /// This takeover must find the sensor too, and waits until it has signed in.
+    /// Which devices this takeover must find. It waits for a sensor it has to find until it has signed in.
+    var takeoverPumpFirstContact = false
     var takeoverSensorFirstContact = false
     var takeoverNudges = 0
     /// The standing copy's pump export, read once from disk and replaced with each refresh.
