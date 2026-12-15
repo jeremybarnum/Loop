@@ -113,7 +113,7 @@ final class WatchCGMHost {
         save(manager)
     }
 
-    /// SENSORLOAN: a sensor that serves one controller at a time goes where the pod goes.
+    /// A sensor that serves one controller at a time goes where the pod goes.
     /// Taken when the watch takes the pod, released when it lets the pod go; the phone does the reverse.
     nonisolated static func sensorFollowsPod(held: Bool) {
         Task { @MainActor in

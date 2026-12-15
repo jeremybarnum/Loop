@@ -541,7 +541,7 @@ extension PodLoanWatchController {
             }
         }
         control.takeControl()
-        WatchCGMHost.sensorFollowsPod(held: true)   // SENSORLOAN
+        WatchCGMHost.sensorFollowsPod(held: true)
         DispatchQueue.main.async { [weak self] in self?.attemptTakeoverRead(manager: manager, grant: grant, attempt: 0) }
     }
 
