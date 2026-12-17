@@ -58,7 +58,7 @@ struct WatchSensorView: View {
         }
     }
 
-    /// The sensor's 5-minute cadence, counted from the last link-up, which comes a few seconds into a window.
+    /// Loop's 5-minute cadence, counted from the last link-up, which comes a few seconds into a window.
     static let readingInterval: TimeInterval = 5 * 60
 
     static func nextReading(after lastConnection: Date, now: Date) -> Date {

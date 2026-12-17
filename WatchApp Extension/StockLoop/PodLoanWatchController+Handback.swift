@@ -285,6 +285,8 @@ extension PodLoanWatchController {
                 return
             }
         }
+        // Before the final offer, as the pump: the phone takes the sensor back with the hand-back.
+        loanHoldsSensor(false, manager)
         handbackRequested = false
         phase = .handingBack
 

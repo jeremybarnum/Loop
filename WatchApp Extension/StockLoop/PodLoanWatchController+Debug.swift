@@ -41,11 +41,13 @@ extension PodLoanWatchController {
         let seizeOfferIssuedAt: Date?
 
 
-        /// The wrist-up hint under the takeover bar, or nil; and whether it reports the pod reached.
+        /// The wrist-up hint under the takeover bar, or nil; and whether every search is done.
         let takeoverHint: String?
-        let takeoverPodReached: Bool
+        let takeoverSearchesDone: Bool
         /// Resting: the next Start must find a pump this watch has never met.
         let pumpFirstContactExpected: Bool
+        /// Resting: the next Start must find a sensor this watch has never reached.
+        let sensorFirstContactExpected: Bool
 
         /// The pod was deactivated on the watch during this loan.
         let podDeactivated: Bool
@@ -83,10 +85,13 @@ extension PodLoanWatchController {
                 startNoteText: startNote?.text,
                 seizeOfferIssuedAt: seizeOffer?.issuedAt,
                 takeoverHint: phase == .takingOver
-                    ? Self.takeoverHint(firstContact: takeoverFirstContact, podReached: takeoverPodReached, nudged: takeoverNudges > 0)
+                    ? Self.takeoverHint(pumpSearch: takeoverPumpFirstContact, sensorSearch: takeoverSensorFirstContact,
+                                        pumpFound: takeoverPodReached, sensorFound: takeoverSensorReady,
+                                        nudged: takeoverNudges > 0)
                     : nil,
-                takeoverPodReached: phase == .takingOver && takeoverPodReached,
+                takeoverSearchesDone: phase == .takingOver && takeoverSearchesDone,
                 pumpFirstContactExpected: pumpFirstContactExpected(),
+                sensorFirstContactExpected: sensorFirstContactExpected(),
                 podDeactivated: podDeactivatedHere,
                 startRefusal: startRefusal())
     }
