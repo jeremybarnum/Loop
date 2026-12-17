@@ -11,8 +11,10 @@
 import LoopKit
 import LoopCore
 
-/// A CGM the watch reads beside the phone: its manager follows the phone's configuration as it changes.
-typealias WatchCGMManager = CGMManager & ShareableDeviceControl
+/// A CGM the watch reads itself, built from the phone's export: beside the phone (a manager that
+/// follows the phone's configuration as it changes), or in the phone's place while the watch holds
+/// the pod (a sensor that serves one controller at a time).
+typealias WatchCGMManager = CGMManager & PluginConfigurationSharing
 
 /// By the manager's `pluginIdentifier`, which is what its export carries.
 private func watchCGMManagerType(_ identifier: String) -> WatchCGMManager.Type? {
@@ -57,6 +59,11 @@ func watchCGMReadingIsFromAnotherSensor(_ manager: CGMManager?, readingDeviceNam
 
 func watchCGMSensorName(_ manager: CGMManager?) -> String? {
     manager?.cgmManagerStatus.device?.name
+}
+
+/// The model the CGM reports for its sensor ("G7", "ONE+", "Libre 3 Plus"): what the screens call it.
+func watchCGMShortName(_ manager: CGMManager?) -> String? {
+    manager?.cgmManagerStatus.device?.model
 }
 
 /// When the watch last had a link to the sensor, readings or not.

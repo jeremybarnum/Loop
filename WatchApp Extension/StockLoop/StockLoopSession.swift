@@ -26,6 +26,10 @@ final class StockLoopSession {
         loanController.isPhoneReachable = { WCSession.default.isReachable }
         loanController.isLinkActivated = { WCSession.default.activationState == .activated }
         loanController.watchHasSensorSession = { MainActor.assumeIsolated { watchCGMHasSensorSession(WatchCGMHost.shared.cgmManager) } }
+        loanController.loanHoldsSensor = { held, pump in WatchCGMHost.shared.loanHoldsSensor(held, pump: pump) }
+        loanController.sensorTakeNeedsSearch = { WatchCGMHost.shared.sensorTakeNeedsSearch }
+        loanController.isSensorReady = { WatchCGMHost.shared.isSensorReady }
+        WatchCGMHost.shared.sensorDidBecomeReady = { [weak loanController] in loanController?.sensorControlDidBecomeReady() }
 
         // The per-cycle renewal is the phone's liveness signal.
         stack.loopManager.onCycleLanded = { [weak loanController] in
