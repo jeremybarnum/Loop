@@ -16,6 +16,7 @@
 		9E0648E94BB446708495F330 /* CarbEntryTimeError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80882AF54A14423AF5D74FB /* CarbEntryTimeError.swift */; };
 		2DE189E32B35417DAD175D52 /* WatchCarbEntryDateBounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29C58DDD74194B83A3B7915B /* WatchCarbEntryDateBounds.swift */; };
 
+		5E1100000000000000000B01 /* LibreLoop.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 5E1100000000000000000F01 /* LibreLoop.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		101AA7370B0E499FBD88BB9F /* G7SensorKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = F8760AF31E3C43F6AFBA1BE7 /* G7SensorKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		52CB9A826E3B3DFC4E483084 /* AlgorithmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36421A4B9676EF68CDDC4ECD /* AlgorithmBridge.swift */; };
 		01F99A06F17502CC60E9535C /* AlgorithmBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36421A4B9676EF68CDDC4ECD /* AlgorithmBridge.swift */; };
@@ -1036,6 +1037,7 @@
 				FA2B53E0B7A546DB996D8B5E /* RileyLinkBLEKit.framework in Embed Frameworks */,
 				5E16C423E6FB4551BA3BCAD2 /* RileyLinkKit.framework in Embed Frameworks */,
 				101AA7370B0E499FBD88BB9F /* G7SensorKit.framework in Embed Frameworks */,
+				5E1100000000000000000B01 /* LibreLoop.framework in Embed Frameworks */,
 				0FA5104ABA1346E891F759AD /* OmnipodKit.framework in Embed Frameworks */,
 				43C05CB221EBD88A006FB252 /* LoopCore.framework in Embed Frameworks */,
 				C1275E1C2E82269A0013B99D /* LoopKit.framework in Embed Frameworks */,
@@ -1086,6 +1088,7 @@
 		C2C4579DBE2140BE95D5A5A9 /* WatchCarbEntryRequestHandlerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarbEntryRequestHandlerTests.swift; sourceTree = "<group>"; };
 		A80882AF54A14423AF5D74FB /* CarbEntryTimeError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbEntryTimeError.swift; sourceTree = "<group>"; };
 		29C58DDD74194B83A3B7915B /* WatchCarbEntryDateBounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCarbEntryDateBounds.swift; sourceTree = "<group>"; };
+		5E1100000000000000000F01 /* LibreLoop.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = LibreLoop.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F8760AF31E3C43F6AFBA1BE7 /* G7SensorKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = G7SensorKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		00A28F30399B460CABF4EDD2 /* SettingsProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsProvider.swift; sourceTree = "<group>"; };
 		891F7590AA92FC7B832160F3 /* LoanRemoteUploadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoanRemoteUploadsTests.swift; sourceTree = "<group>"; };
@@ -3271,6 +3274,7 @@
 				43F5C2C81B929C09003EB13D /* HealthKit.framework */,
 				4344628320A7A3BE00C4BE6F /* LoopKit.framework */,
 				F8760AF31E3C43F6AFBA1BE7 /* G7SensorKit.framework */,
+				5E1100000000000000000F01 /* LibreLoop.framework */,
 				437AFEE6203688CF008C4892 /* LoopKitUI.framework */,
 				892A5D5A222F0D7C008961AB /* LoopTestingKit.framework */,
 				C1E2774722433D7A00354103 /* MKRingProgressView.framework */,

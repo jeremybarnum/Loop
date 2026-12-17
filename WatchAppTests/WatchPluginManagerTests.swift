@@ -14,9 +14,10 @@ import LoopKit
 final class WatchPluginManagerTests: XCTestCase {
     func testTheWatchFindsItsDeviceKitsByTheirIdentifiers() {
         let plugins = WatchPluginManager()
-        XCTAssertEqual(plugins.pluginBundles.count, 2, "only the kits are plugins, not the other frameworks")
+        XCTAssertEqual(plugins.pluginBundles.count, 3, "only the kits are plugins, not the other frameworks")
         XCTAssertEqual(plugins.pumpManagerType(withIdentifier: "Omni").map { String(describing: $0) }, "OmniPumpManager")
         XCTAssertEqual(plugins.cgmManagerType(withIdentifier: "G7CGMManager").map { String(describing: $0) }, "G7CGMManager")
+        XCTAssertEqual(plugins.cgmManagerType(withIdentifier: "LibreLoopCGMManager").map { String(describing: $0) }, "LibreLoopCGMManager")
     }
 
     func testAnUnknownIdentifierGivesNoManager() {
