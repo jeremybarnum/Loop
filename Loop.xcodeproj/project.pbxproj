@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0DE6000000000000000B001 /* CGMBLEKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 438A95A71D8B9B24009D12E1 /* CGMBLEKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		C0DE6000000000000000B002 /* ShareClient.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 43B371871CE597D10013C5A6 /* ShareClient.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		02AC0976DD775C48E084EE67 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6E1D797F178EFB5ED3859BD1 /* Localizable.xcstrings */; };
 		A34560BF1D144BD4BA541495 /* CarbEntryTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F1B6B8F9A84BD0ADB82C3A /* CarbEntryTimeTests.swift */; };
 		2D6C6BECA0934A02962AACF7 /* WatchCarbEntryDateBoundsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DE3054A65C4783AEC58F3A /* WatchCarbEntryDateBoundsTests.swift */; };
@@ -1041,6 +1043,8 @@
 				5E1100000000000000000B01 /* LibreLoop.framework in Embed Frameworks */,
 				0FA5104ABA1346E891F759AD /* OmnipodKit.framework in Embed Frameworks */,
 				FADE00000000000000000301 /* MedtrumKit.framework in Embed Frameworks */,
+				C0DE6000000000000000B001 /* CGMBLEKit.framework in Embed Frameworks */,
+				C0DE6000000000000000B002 /* ShareClient.framework in Embed Frameworks */,
 				43C05CB221EBD88A006FB252 /* LoopCore.framework in Embed Frameworks */,
 				C1275E1C2E82269A0013B99D /* LoopKit.framework in Embed Frameworks */,
 			);
