@@ -382,7 +382,6 @@ final class WatchDataManager: NSObject {
             context.glucoseTrendRate = glucoseDisplay.trendRate
         }
 
-        context.cgmManagerState = self.deviceManager.cgmManager?.rawValue
         if let sharing = self.deviceManager.cgmManager as? ShareableDeviceControl, sharing.isConfigurationSharingEnabled {
             context.cgmConfiguration = sharing.exportConfiguration().rawValue
         } else if let exclusive = self.deviceManager.cgmManager as? ExclusiveDeviceControl,
