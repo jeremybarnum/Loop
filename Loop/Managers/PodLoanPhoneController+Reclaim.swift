@@ -21,9 +21,9 @@ extension PodLoanPhoneController {
     /// started without this phone.
     static let requestTTL: TimeInterval = LoanControl.Wait.startRequest.seconds
 
-    /// How long a take-back waits for the pod's link before it refuses. Short on purpose: the pod is
-    /// normally in reach at once, and a refusal costs the user one more tap. Shortened by tests.
-    static var takeBackLinkLimit: TimeInterval = 5
+    /// How long a take-back waits for the pump before it refuses. A pod answers at once; a pump that signs
+    /// in at every connect takes about 5 s. A refusal costs the user one more tap. Shortened by tests.
+    static var takeBackLinkLimit: TimeInterval = 10
 
     private static let takeBackPollInterval: TimeInterval = 0.25
 
@@ -62,7 +62,20 @@ extension PodLoanPhoneController {
         // A hand-back already being written ends the loan by itself.
         guard self.podIsOnLoan, self.state != .reconciling, self.state != .reclaimPending else { return }
         self.takeBackOnSilence = onSilence
+        if let endsAt = watchBolusEndsAt {
+            refuseForWatchsBolus(endsAt: endsAt, undoing: nil)
+            return
+        }
         self.beginTakeBack(from: self.state)
+    }
+
+    /// When the watch's bolus ends by the watch's own record, sent as the pump accepts it. A pump with one
+    /// connection cannot be asked: the watch may hold it until the bolus ends. A pod that stopped since gives nothing.
+    private var watchBolusEndsAt: Date? {
+        let records = staged.values.filter { !stagedTombstones.contains($0.id) }.map(\.record)
+        let stoppedAt = records.filter { $0.kind == .suspend }.map(\.startDate).max() ?? .distantPast
+        return records.filter { $0.kind == .bolus && $0.startDate > stoppedAt }.compactMap(\.endDate).max()
+            .flatMap { $0 > deps.now() ? $0 : nil }
     }
 
     /// `.reclaimPending` holds the phone's dosing for the attempt, while the pump is not released.
@@ -102,7 +115,7 @@ extension PodLoanPhoneController {
                                     NSLocalizedString("The watch is still looping. Try again.", comment: "Phone notice body when a take-back found the pod out of reach")))
             return
         }
-        // A timer is safe here: 5 s of polling sits inside the background time the take-back asked for
+        // A timer is safe here: 10 s of polling sits inside the background time the take-back asked for
         // (`beginReclaimBackgroundTask`), and each poll re-checks the attempt is still the current one.
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.takeBackPollInterval) { [weak self] in
             self?.awaitPodForTakeBack(started: started, tick: tick + 1)
@@ -113,7 +126,7 @@ extension PodLoanPhoneController {
     /// bolus (transfer T): a tapped take-back is refused, and a take-over on silence lets go and tries
     /// again at the first cycle after the bolus ends (`considerOwedTakeBack`), rather than waiting on a
     /// timer that a pocketed phone would sleep through. The pod's own status says whether it is giving
-    /// one; this phone's bolus state knows only its own.
+    /// one, should the watch's record of it not have arrived; this phone's bolus state knows only its own.
     private func readPodForTakeBack(started: Date, waited: TimeInterval) {
         guard let pump = deps.pumpManager(), let odometer = pump as? PumpDeliveryOdometer else { return finishTakeBack(waited: waited) }
         Task { [weak self] in
@@ -126,18 +139,23 @@ extension PodLoanPhoneController {
                     self.finishTakeBack(waited: waited)
                     return
                 }
-                let left = max(1, endsAt.timeIntervalSince(self.deps.now())).rounded(.up)
                 guard let control = pump as? ExclusiveDeviceControl else { return }
-                if self.takeBackOnSilence {
-                    self.takeBackOwedAfter = endsAt
-                    self.refuseTakeBack(control: control, why: String(format: "the pod is giving the watch's bolus, %.0f s left; trying again at the first cycle after it", left),
-                                        notice: nil)
-                } else {
-                    self.refuseTakeBack(control: control, why: String(format: "the pod is giving the watch's bolus, %.0f s left", left),
-                                        notice: (NSLocalizedString("Wait for the Bolus", comment: "Phone notice title when a take-back found the watch's bolus still being given"),
-                                                 LoanControl.bolusRefusal(LoanControl.BolusUnderWay(endsAt: endsAt), now: self.deps.now())))
-                }
+                self.refuseForWatchsBolus(endsAt: endsAt, undoing: control)
             }
+        }
+    }
+
+    /// The bolus rule's refusal, told by the watch's record or by the pod. `control`: the pump, if it was reached for.
+    private func refuseForWatchsBolus(endsAt: Date, undoing control: ExclusiveDeviceControl?) {
+        let why = String(format: "the pod is giving the watch's bolus%@, %.0f s left", control == nil ? " by the watch's record" : "",
+                         max(1, endsAt.timeIntervalSince(deps.now())).rounded(.up))
+        if takeBackOnSilence {
+            takeBackOwedAfter = endsAt
+            refuseTakeBack(control: control, why: why + "; trying again at the first cycle after it", notice: nil)
+        } else {
+            refuseTakeBack(control: control, why: why,
+                           notice: (NSLocalizedString("Wait for the Bolus", comment: "Phone notice title when a take-back found the watch's bolus still being given"),
+                                    LoanControl.bolusRefusal(LoanControl.BolusUnderWay(endsAt: endsAt), now: deps.now())))
         }
     }
 
@@ -152,18 +170,21 @@ extension PodLoanPhoneController {
     }
 
     /// The pod did not answer, or is busy with a bolus: undo the reach and leave the loan exactly as
-    /// it was. No revoke was sent and no record imported, so the watch carries on.
-    private func refuseTakeBack(control: ExclusiveDeviceControl, why: String, notice: (title: String, body: String)?) {
-        let previous = takeBackFrom ?? (yieldingToInferredLoan ? .owner : .loaned)
-        cancelTakeBackAttempt()
-        reclaimDisplayAnchor = nil
+    /// it was. No revoke was sent and no record imported, so the watch carries on. With no `control` the
+    /// pump was not reached for, and there is nothing to undo.
+    private func refuseTakeBack(control: ExclusiveDeviceControl?, why: String, notice: (title: String, body: String)?) {
+        if let control {
+            let previous = takeBackFrom ?? (yieldingToInferredLoan ? .owner : .loaned)
+            cancelTakeBackAttempt()
+            reclaimDisplayAnchor = nil
 
-        control.releaseControl()
-        deps.pumpControlChanged(true)
-        // Not through `state`: going back to `.owner` under a yield is not the pod coming home.
-        updateState { $0.phase = previous }
-        deps.ownershipDidChange()
-        deps.endReclaimBackgroundTask()
+            control.releaseControl()
+            deps.pumpControlChanged(true)
+            // Not through `state`: going back to `.owner` under a yield is not the pod coming home.
+            updateState { $0.phase = previous }
+            deps.ownershipDidChange()
+            deps.endReclaimBackgroundTask()
+        }
 
         handbackDiag(epoch, "take-back refused: \(why); the loan is unchanged and nothing was sent to the watch")
         if let notice { deps.issueNotice(notice.title, notice.body) }

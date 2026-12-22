@@ -3327,6 +3327,63 @@ extension PodLoanPhoneControllerTests {
         XCTAssertEqual(revokeCount(), 1)
     }
 
+    /// The watch's running bolus, as its record of it arrives.
+    private func sendRunningBolus(_ controller: PodLoanPhoneController, epoch: Int, secondsLeft: TimeInterval) throws {
+        let start = Date().addingTimeInterval(-10)
+        let event = LoanEvent(id: UUID(), seq: 1, provenance: .confirmed,
+                              record: LoanDoseRecord(kind: .bolus, startDate: start, endDate: Date().addingTimeInterval(secondsLeft), amount: 1),
+                              loggedAt: start)
+        controller.handleIncoming(userInfo: try LoanMessage.doseRecordBatch(
+            DoseRecordBatch(epoch: epoch, events: [event], tombstones: [])).transportDictionary())
+        settle()
+    }
+
+    /// A pump whose one link the watch holds through its bolus cannot be asked: the watch's record refuses
+    /// the tap, before the pump is reached for. The tap after the bolus takes the pump.
+    func testATappedTakeBackIsRefusedByTheWatchsRecordOfItsRunningBolus() throws {
+        let controller = makeController()
+        let grant = establishLoan(controller)
+        try sendRunningBolus(controller, epoch: grant.epoch, secondsLeft: 3)
+        connectionReady = false
+        lock.lock(); controlCalls = []; lock.unlock()
+
+        controller.reclaimNow()
+        waitUntil(timeout: 5, "refused") {
+            self.lock.lock(); defer { self.lock.unlock() }
+            return self.notices.contains("Wait for the Bolus")
+        }
+
+        XCTAssertEqual(controller.state, .loaned, "the loan carries on")
+        XCTAssertTrue(controlCalls.isEmpty, "the pump was not reached for")
+        XCTAssertTrue(MockPumpManager.testConnectionReleased)
+        XCTAssertTrue(controller.holdsAutomaticDosing)
+        XCTAssertEqual(revokeCount(), 0, "the watch was never told to stop")
+        XCTAssertNil(controller.reclaimProgress)
+
+        connectionReady = true
+        spinMain(3.2)
+        controller.reclaimNow()
+        waitForState(controller, .owner)
+        XCTAssertEqual(revokeCount(), 1)
+    }
+
+    /// The same without a tap: nothing is said, and the first cycle after the bolus tries again.
+    func testATakeOverWithoutATapWaitsOutTheWatchsRecordedBolus() throws {
+        let controller = makeController()
+        let grant = establishLoan(controller)
+        try sendRunningBolus(controller, epoch: grant.epoch, secondsLeft: 2)
+
+        controller.reclaimNow(onSilence: true)
+        XCTAssertEqual(controller.state, .loaned)
+        XCTAssertNotNil(diagMatching("by the watch's record"))
+        XCTAssertFalse(notices.contains("Wait for the Bolus"), "nothing to ask of the looper")
+
+        spinMain(2.2)
+        controller.considerOwedTakeBack()
+        waitForState(controller, .owner)
+        XCTAssertEqual(revokeCount(), 1)
+    }
+
     /// A take-over on silence finds the pod giving the watch's bolus: no wait loop on a timer a pocketed
     /// phone would sleep through. It lets go unchanged and says nothing; the first cycle after the bolus
     /// ends tries again and takes the pod.
