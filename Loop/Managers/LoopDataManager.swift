@@ -95,9 +95,14 @@ final class LoopDataManager: ObservableObject {
     private var notificationObservers: [Any] = []
     private var overrideIntentObserver: NSKeyValueObservation? = nil
 
-    /// Nil while a pod loan's insulin is still being counted (`isInsulinOnBoardPending`).
+    /// Nil while a pod loan's insulin is still being counted (`insulinOnBoardIsPending`).
     var activeInsulin: InsulinValue? {
-        isInsulinOnBoardPending() ? nil : displayState.activeInsulin
+        insulinOnBoardIsPending ? nil : displayState.activeInsulin
+    }
+
+    /// True until the insulin given during a pod loan is counted and the display state includes it.
+    var insulinOnBoardIsPending: Bool {
+        isInsulinOnBoardPending() || displayStateRequest < firstCountedDisplayRequest
     }
     var activeCarbs: CarbValue? {
         displayState.activeCarbs
@@ -358,12 +363,19 @@ final class LoopDataManager: ObservableObject {
     private var displayUpdateRequests = 0
     private var displayUpdatesCompleted = 0
     private var displayUpdateForcePending = false
+    /// The latest request `displayState` answers.
+    private var displayStateRequest = 0
+    /// Requests before this one may have read the doses before a pod loan's insulin was in them.
+    private var firstCountedDisplayRequest = 0
 
     /// Requests that arrive while an update runs share the next one, which starts after them all,
     /// so a burst of store notifications runs the algorithm twice rather than once per notification.
     func updateDisplayState(forceStoreRemoteRecommendation: Bool = false) async {
         displayUpdateRequests += 1
         let request = displayUpdateRequests
+        if isInsulinOnBoardPending() {
+            firstCountedDisplayRequest = request + 1
+        }
         displayUpdateForcePending = displayUpdateForcePending || forceStoreRemoteRecommendation
 
         while displayUpdatesCompleted < request {
@@ -375,7 +387,7 @@ final class LoopDataManager: ObservableObject {
             let force = displayUpdateForcePending
             displayUpdateForcePending = false
             let task = Task { @MainActor in
-                await self.refreshDisplayState(forceStoreRemoteRecommendation: force)
+                await self.refreshDisplayState(request: covers, forceStoreRemoteRecommendation: force)
                 self.displayUpdatesCompleted = covers
                 self.displayUpdateTask = nil
             }
@@ -384,7 +396,7 @@ final class LoopDataManager: ObservableObject {
         }
     }
 
-    private func refreshDisplayState(forceStoreRemoteRecommendation: Bool) async {
+    private func refreshDisplayState(request: Int, forceStoreRemoteRecommendation: Bool) async {
         // Testing: how long each display run takes.
         let displayRunStarted = Date()
         defer { PhoneLog.event("display", String(format: "run took %.1f s", Date().timeIntervalSince(displayRunStarted))) }
@@ -396,6 +408,7 @@ final class LoopDataManager: ObservableObject {
             logger.error("Error fetching last manual bolus: %{public}@", String(describing: error))
         }
         displayState = newState
+        displayStateRequest = request
         publishedMostRecentGlucoseDataDate = glucoseStore.latestGlucose?.startDate
         publishedMostRecentPumpDataDate = mostRecentPumpDataDate
 
@@ -477,7 +490,7 @@ final class LoopDataManager: ObservableObject {
         carbEntryChange: CarbEntryChange? = nil,
         truncatingActiveOverride: Bool = false
     ) async throws -> ManualBolusRecommendation? {
-        guard !isInsulinOnBoardPending() else {
+        guard !insulinOnBoardIsPending else {
             throw LoopError.pumpDataTooOld(date: mostRecentPumpDataDate ?? .distantPast)
         }
         return try await cycle.recommendManualBolus(manualGlucoseSample: manualGlucoseSample, carbEntryChange: carbEntryChange,
@@ -691,7 +704,7 @@ extension LoopDataManager {
     }
 
 
-    private func notify(forChange context: LoopUpdateContext) {
+    func notify(forChange context: LoopUpdateContext) {
         NotificationCenter.default.post(name: .LoopDataUpdated,
             object: self,
             userInfo: [
@@ -750,7 +763,7 @@ extension LoopDataManager {
 
     func computeSimpleBolusRecommendation(at date: Date, mealCarbs: LoopQuantity?, manualGlucose: LoopQuantity?) -> BolusDosingDecision? {
 
-        guard !isInsulinOnBoardPending() else { return nil }
+        guard !insulinOnBoardIsPending else { return nil }
 
         var dosingDecision = BolusDosingDecision(for: .simpleBolus)
 
