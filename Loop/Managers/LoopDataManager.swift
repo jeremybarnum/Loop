@@ -95,8 +95,9 @@ final class LoopDataManager: ObservableObject {
     private var notificationObservers: [Any] = []
     private var overrideIntentObserver: NSKeyValueObservation? = nil
 
+    /// Nil while a pod loan's insulin is still being counted (`isInsulinOnBoardPending`).
     var activeInsulin: InsulinValue? {
-        displayState.activeInsulin
+        isInsulinOnBoardPending() ? nil : displayState.activeInsulin
     }
     var activeCarbs: CarbValue? {
         displayState.activeCarbs
@@ -403,7 +404,7 @@ final class LoopDataManager: ObservableObject {
             scheduleOverride: temporaryPresetsManager.scheduleOverride,
             preMealOverride: temporaryPresetsManager.preMealOverride,
             glucoseTargetRangeSchedule: settingsProvider.settings.glucoseTargetRangeSchedule,
-            activeInsulin: displayState.activeInsulin
+            activeInsulin: activeInsulin
         )
 
         await updateRemoteRecommendation(force: forceStoreRemoteRecommendation)
@@ -418,6 +419,9 @@ final class LoopDataManager: ObservableObject {
 
     /// True while the pod is loaned out, or until a force reclaim's audit rules; injected at wiring — see `LoopDataManager+PodLoan.swift`.
     var isPumpConnectionReleased: () -> Bool = { false }
+
+    /// True after a pod loan until the insulin given during it is counted; injected at wiring.
+    var isInsulinOnBoardPending: () -> Bool = { false }
 
     /// Cancel the active temp basal if it was automatically issued
     func cancelActiveTempBasal(for reason: CancelActiveTempBasalReason) async throws {
@@ -473,7 +477,10 @@ final class LoopDataManager: ObservableObject {
         carbEntryChange: CarbEntryChange? = nil,
         truncatingActiveOverride: Bool = false
     ) async throws -> ManualBolusRecommendation? {
-        try await cycle.recommendManualBolus(manualGlucoseSample: manualGlucoseSample, carbEntryChange: carbEntryChange,
+        guard !isInsulinOnBoardPending() else {
+            throw LoopError.pumpDataTooOld(date: mostRecentPumpDataDate ?? .distantPast)
+        }
+        return try await cycle.recommendManualBolus(manualGlucoseSample: manualGlucoseSample, carbEntryChange: carbEntryChange,
                                              truncatingActiveOverride: truncatingActiveOverride)
     }
 
@@ -743,6 +750,8 @@ extension LoopDataManager {
 
     func computeSimpleBolusRecommendation(at date: Date, mealCarbs: LoopQuantity?, manualGlucose: LoopQuantity?) -> BolusDosingDecision? {
 
+        guard !isInsulinOnBoardPending() else { return nil }
+
         var dosingDecision = BolusDosingDecision(for: .simpleBolus)
 
         // Determine activeInsulin
@@ -936,7 +945,7 @@ extension LoopDataManager: ServicesManagerDelegate {
 extension LoopDataManager: SimpleBolusViewModelDelegate {
 
     func insulinOnBoard(at date: Date) async -> InsulinValue? {
-        displayState.activeInsulin
+        activeInsulin
     }
 
     var maximumBolus: Double? {
