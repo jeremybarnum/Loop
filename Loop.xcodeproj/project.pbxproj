@@ -74,6 +74,7 @@
 		0A02E77AD7536C322933D49B /* minimal.caf in Resources */ = {isa = PBXBuildFile; fileRef = 74145BE3C46270883D295A1F /* minimal.caf */; };
 		0FA5104ABA1346E891F759AD /* OmnipodKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A60E55AC77554C50A4196482 /* OmnipodKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		FADE00000000000000000301 /* MedtrumKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = FADE00000000000000000302 /* MedtrumKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		C0DE6000000000000000E001 /* TandemKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C0DE6000000000000000E002 /* TandemKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		124B300527D84BE2A1233A91 /* urgent_low.caf in Resources */ = {isa = PBXBuildFile; fileRef = C9EA3F48338B49BD9C6BD0F9 /* urgent_low.caf */; };
 		7877942ED674BA37847514AD /* Loop/Resources/Sounds/acoustic_hg_harsh.caf in Resources */ = {isa = PBXBuildFile; fileRef = A9B1F564432BCBF70C0C6CBB /* Loop/Resources/Sounds/acoustic_hg_harsh.caf */; };
 		A82DB18B916DC17D2E180D59 /* Loop/Resources/Sounds/acoustic_hg_medium.caf in Resources */ = {isa = PBXBuildFile; fileRef = 3481DFC7974E27ABE6AAC4C3 /* Loop/Resources/Sounds/acoustic_hg_medium.caf */; };
@@ -1042,6 +1043,7 @@
 				5E1100000000000000000B01 /* LibreLoop.framework in Embed Frameworks */,
 				0FA5104ABA1346E891F759AD /* OmnipodKit.framework in Embed Frameworks */,
 				FADE00000000000000000301 /* MedtrumKit.framework in Embed Frameworks */,
+				C0DE6000000000000000E001 /* TandemKit.framework in Embed Frameworks */,
 				43C05CB221EBD88A006FB252 /* LoopCore.framework in Embed Frameworks */,
 				C1275E1C2E82269A0013B99D /* LoopKit.framework in Embed Frameworks */,
 			);
@@ -1517,6 +1519,7 @@
 		A1B2C3D40000000000000001 /* GlucoseAlertManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlucoseAlertManagerTests.swift; sourceTree = "<group>"; };
 		A60E55AC77554C50A4196482 /* OmnipodKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = OmnipodKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		FADE00000000000000000302 /* MedtrumKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = MedtrumKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE6000000000000000E002 /* TandemKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = TandemKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D40000000000000021 /* LiveActivityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityTests.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000011 /* AlarmSoundCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlarmSoundCatalogTests.swift; sourceTree = "<group>"; };
 		A900531A28D60862000BC15B /* Loop.shortcut */ = {isa = PBXFileReference; lastKnownFileType = file; path = Loop.shortcut; sourceTree = "<group>"; };
@@ -2932,6 +2935,7 @@
 				ACC381BA270149C9B0DDCB01 /* RileyLinkKit.framework */,
 				A60E55AC77554C50A4196482 /* OmnipodKit.framework */,
 				FADE00000000000000000302 /* MedtrumKit.framework */,
+				C0DE6000000000000000E002 /* TandemKit.framework */,
 				028762051A01C56F4C39A986 /* NightscoutServiceKit.framework */,
 				5AE73BCF5BD85D409647BE21 /* TidepoolServiceKit.framework */,
 				53F9B5F8846B4124B8986783 /* LoanEventJournal.swift */,

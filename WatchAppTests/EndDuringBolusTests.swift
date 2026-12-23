@@ -60,6 +60,23 @@ final class EndDuringBolusTests: XCTestCase {
         return try XCTUnwrap(OmniPumpManager(rawState: raw))
     }
 
+    /// The bolus line goes when the pump says the bolus is over, with the driver's estimate still
+    /// short of the whole amount.
+    func testTheBolusLineGoesWhenThePumpSaysTheBolusIsOver() async throws {
+        let c = await makeController()
+        let pump = try makePumpMidBolus()
+        let giving = pump.status.bolusState
+        guard case .inProgress = giving else { return XCTFail("precondition: the pod is giving a bolus") }
+        await c.onMain {
+            c.loopManager.bolusStateDidChange(to: giving, from: .noBolus, pumpManager: pump)
+            XCTAssertEqual(c.loopManager.manualBolusDelivery?.units, 2.0)
+            XCTAssertEqual(c.loopManager.manualBolusDelivery?.reporter.progress.isComplete, false)
+
+            c.loopManager.bolusStateDidChange(to: .noBolus, from: giving, pumpManager: pump)
+            XCTAssertNil(c.loopManager.manualBolusDelivery)
+        }
+    }
+
     /// End with the watch's bolus still being given: refused at once, no offer goes to the phone,
     /// the loan continues, and the screen says when to try again.
     func testEndWhileTheWatchsBolusIsBeingGivenIsRefusedAtOnce() async throws {
