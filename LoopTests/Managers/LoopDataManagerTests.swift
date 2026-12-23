@@ -804,6 +804,33 @@ class LoopDataManagerTests: XCTestCase {
         loopDataManager.isInsulinOnBoardPending = { false }
         XCTAssertNotNil(loopDataManager.activeInsulin)
     }
+
+    func testInsulinOnBoardStaysPendingUntilTheDisplayIncludesTheCountedInsulin() async throws {
+        glucoseStore.storedGlucose = [StoredGlucoseSample(startDate: d(.minutes(-1)), quantity: .glucose(value: 120))]
+        doseStore.doseHistory = [DoseEntry(type: .bolus, startDate: d(.minutes(-10)), endDate: d(.minutes(-9)), value: 0.25, unit: .units, deliveredUnits: 0.25, automatic: false)]
+        await loopDataManager.updateDisplayState()
+        let before = try XCTUnwrap(loopDataManager.activeInsulin?.value)
+
+        loopDataManager.isInsulinOnBoardPending = { true }
+        await loopDataManager.updateDisplayState()
+        doseStore.doseHistory?.append(DoseEntry(type: .bolus, startDate: d(.minutes(-5)), endDate: d(.minutes(-4)), value: 0.5, unit: .units, deliveredUnits: 0.5, automatic: false))
+
+        // The count is over, but the numbers were worked out before it was.
+        loopDataManager.isInsulinOnBoardPending = { false }
+        XCTAssertTrue(loopDataManager.insulinOnBoardIsPending)
+        XCTAssertNil(loopDataManager.activeInsulin)
+        XCTAssertNil(loopDataManager.computeSimpleBolusRecommendation(at: now, mealCarbs: nil, manualGlucose: nil))
+        do {
+            _ = try await loopDataManager.recommendManualBolus()
+            XCTFail("a bolus was recommended")
+        } catch LoopError.pumpDataTooOld {}
+
+        let redraw = expectation(forNotification: .LoopDataUpdated, object: loopDataManager)
+        loopDataManager.insulinHistoryRewritten(startingAt: now)
+        await fulfillment(of: [redraw], timeout: 5)
+        XCTAssertFalse(loopDataManager.insulinOnBoardIsPending)
+        XCTAssertGreaterThan(try XCTUnwrap(loopDataManager.activeInsulin?.value), before + 0.4)
+    }
 }
 
 extension LoopDataManagerTests {
