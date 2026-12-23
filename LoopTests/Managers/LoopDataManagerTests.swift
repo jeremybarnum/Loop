@@ -784,6 +784,26 @@ class LoopDataManagerTests: XCTestCase {
         XCTAssertEqual(input.suspendThresholdMgdl, 110.0)
 
     }
+
+    /// After Sport Mode, until the watch's insulin is counted, no insulin on board is shown and no bolus
+    /// is recommended from it.
+    func testNoInsulinOnBoardAndNoBolusRecommendationWhileALoansInsulinIsPending() async throws {
+        glucoseStore.storedGlucose = [StoredGlucoseSample(startDate: d(.minutes(-1)), quantity: .glucose(value: 120))]
+        doseStore.doseHistory = [DoseEntry(type: .bolus, startDate: d(.minutes(-10)), endDate: d(.minutes(-9)), value: 0.25, unit: .units, deliveredUnits: 0.25, automatic: false)]
+        await loopDataManager.updateDisplayState()
+        XCTAssertNotNil(loopDataManager.activeInsulin)
+
+        loopDataManager.isInsulinOnBoardPending = { true }
+        XCTAssertNil(loopDataManager.activeInsulin)
+        XCTAssertNil(loopDataManager.computeSimpleBolusRecommendation(at: now, mealCarbs: nil, manualGlucose: nil))
+        do {
+            _ = try await loopDataManager.recommendManualBolus()
+            XCTFail("a bolus was recommended")
+        } catch LoopError.pumpDataTooOld {}
+
+        loopDataManager.isInsulinOnBoardPending = { false }
+        XCTAssertNotNil(loopDataManager.activeInsulin)
+    }
 }
 
 extension LoopDataManagerTests {
