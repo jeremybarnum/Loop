@@ -219,13 +219,13 @@ final class FirstContactNoteTests: XCTestCase {
         let after = await controller.fencedSnapshot().sensorFirstContactExpected
         XCTAssertTrue(after)
 
-        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: false, sensor: true),
-                       "New sensor — keep your wrist up after Start")
-        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: true, sensor: false),
-                       "New pump — keep your wrist up after Start")
-        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: true, sensor: true),
-                       "New pump and sensor — keep your wrist up after Start")
-        XCTAssertNil(PodLoanWatchController.firstContactNote(pump: false, sensor: false))
+        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: nil, sensor: true),
+                       "New sensor: keep your wrist up after Start")
+        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: "Omnipod DASH", sensor: false),
+                       "New Omnipod DASH: keep your wrist up after Start")
+        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: "Omnipod DASH", sensor: true),
+                       "New Omnipod DASH and sensor: keep your wrist up after Start")
+        XCTAssertNil(PodLoanWatchController.firstContactNote(pump: nil, sensor: false))
     }
 
     /// A takeover that had to find the sensor is not done when the pod answers: it waits for the sensor.
