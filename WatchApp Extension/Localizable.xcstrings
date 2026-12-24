@@ -13,6 +13,9 @@
         }
       }
     },
+    "CGM" : {
+      "comment" : "What the watch calls its sensor before it knows the model"
+    },
     "Choose an earlier meal time and try again. No carbs were saved and no bolus was delivered." : {
       "comment" : "Watch recovery instruction after rejecting a future carb entry",
       "extractionState" : "manual",
@@ -370,14 +373,56 @@
     "%@ didn't answer, so Sport Mode didn't start. Nobody is looping." : {
       "comment" : "Glance: a start without the phone got no answer from the pod (1: the pump manager's title)"
     },
+    "%@ direct · %dm" : {
+      "comment" : "Glance provenance line for a fresh direct reading (1: sensor model, e.g. G7; 2: minutes ago)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ direct · %2$dm"
+          }
+        }
+      }
+    },
+    "%@ due about now" : {
+      "comment" : "Glance prediction when the next reading is imminent (1: sensor model)"
+    },
+    "%@ found. Keep your wrist up until the sensor is found." : {
+      "comment" : "Glance: takeover found the new pump, still searching for the new sensor (1: the pump manager's title)"
+    },
     "%@ g saved. Don't bolus again until Loop confirms it." : {
       "comment" : "Watch notification body when carbs were saved but bolus delivery is unconfirmed (1: grams)"
+    },
+    "%@ in ~%d:%02d" : {
+      "comment" : "Glance countdown to the sensor's next expected reading (1: sensor model; min, sec)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in ~%2$d:%3$02d"
+          }
+        }
+      }
+    },
+    "%@ typically within 10 min" : {
+      "comment" : "Glance prediction without a prior reading (1: sensor model, e.g. G7)"
     },
     "%@: insulin stopped" : {
       "comment" : "Glance line for a faulted pod (1: the pod's fault, in the pod driver's words)"
     },
     "%@?" : {
 
+    },
+    "%d min ago — no direct %@" : {
+      "comment" : "Glance stale-glucose age line (2: sensor model, e.g. G7)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$d min ago — no direct %2$@"
+          }
+        }
+      }
     },
     "%1@%2@" : {
       "comment" : "Adds a full-stop to a statement (1: statement, 2: full stop character)",
@@ -1883,12 +1928,6 @@
     "LOW" : {
       "comment" : "String displayed instead of a glucose value below the CGM range"
     },
-    "G7 direct · %dm" : {
-      "comment" : "Glance provenance line for a fresh direct reading (1: minutes ago)"
-    },
-    "G7 due about now" : {
-      "comment" : "Glance G7 prediction when the next reading is imminent"
-    },
     "G7 in ~%d:%02d" : {
       "comment" : "Glance countdown to the next expected G7 reading (min, sec)",
       "localizations" : {
@@ -1899,9 +1938,6 @@
           }
         }
       }
-    },
-    "G7 typically within 10 min" : {
-      "comment" : "Glance G7 prediction without a prior reading"
     },
     "Glance" : {
       "comment" : "Glance complication: every value of the glance"
@@ -1960,8 +1996,14 @@
     "iPhone May Be in Control" : {
       "comment" : "Watch alert title: the pod shows the phone ran it, and the phone does not answer"
     },
+    "Keep your wrist up until %@ and the sensor are found." : {
+      "comment" : "Glance: takeover searching for a new pump and a new sensor (1: the pump manager's title)"
+    },
     "Keep your wrist up until %@ is found." : {
       "comment" : "Glance: first takeover of a pump (1: the pump manager's title)"
+    },
+    "Keep your wrist up until the sensor is found." : {
+      "comment" : "Glance: takeover searching for a new sensor"
     },
     "Loop has not completed successfully in %@" : {
       "comment" : "The notification alert describing a long-lasting loop failure. The substitution parameter is the time interval since the last loop"
@@ -2571,14 +2613,23 @@
         }
       }
     },
+    "New %@ and sensor: keep your wrist up after Start" : {
+      "comment" : "Glance note above Start when this watch has never connected to the current pump or sensor (1: the pump manager's title)"
+    },
     "New %@: keep your wrist up after Start" : {
       "comment" : "Glance note above Start when this watch has never connected to the current pump (1: the pump manager's title)"
+    },
+    "New sensor: keep your wrist up after Start" : {
+      "comment" : "Glance note above Start when this watch has never connected to the current sensor"
     },
     "Next Reading" : {
 
     },
     "No Delivery" : {
       "comment" : "Title for increased insulin delivery state state"
+    },
+    "no direct %@ reading yet" : {
+      "comment" : "Glance line before the first direct reading (1: sensor model, e.g. G7)"
     },
     "No answer from iPhone. Open Loop on the iPhone and try again." : {
       "comment" : "Glance: loan request timed out"
@@ -4355,6 +4406,9 @@
     "Sensor connected" : {
       "comment" : "Glance: the watch has just connected to the sensor for the first time"
     },
+    "Sensor found. Keep your wrist up until %@ is found." : {
+      "comment" : "Glance: takeover found the new sensor, still searching for the new pump (1: the pump manager's title)"
+    },
     "Start Preset" : {
       "comment" : "Button text to confirm starting preset before using digital crown"
     },
@@ -4439,11 +4493,17 @@
     "taking over pod…" : {
       "comment" : "Glance stage: pod takeover in progress"
     },
+    "taking over…" : {
+      "comment" : "Glance stage: pod takeover in progress"
+    },
     "Temp" : {
       "comment" : "Glance complication value: temp basal"
     },
-    "taking over…" : {
-      "comment" : "Glance stage: pod takeover in progress"
+    "The sensor wasn't found in time. Your iPhone is still in control. Tap Start to try again." : {
+      "comment" : "Glance: grant lease expired before the watch reached the sensor"
+    },
+    "The sensor wasn't found, so Sport Mode didn't start. Nobody is looping." : {
+      "comment" : "Glance: a start without the phone did not reach the sensor"
     },
     "The watch app restarted and couldn't resume looping. Nothing is looping until your iPhone gets the watch's records and takes over." : {
       "comment" : "Watch alert body on relaunch after the app died mid-loan"

@@ -205,4 +205,53 @@ final class FirstContactNoteTests: XCTestCase {
         XCTAssertEqual(japanese.heading, "センサーの準備ができました")
         XCTAssertNotNil(japanese.detail)
     }
+
+    // MARK: A sensor that serves one controller at a time
+
+    /// The kit says taking the watch's CGM means finding its sensor: the Start page says so, and names both
+    /// when the pump is new too.
+    func testTheStartPageSaysWhenTheSensorIsNewToThisWatch() async throws {
+        let controller = await makeController()
+        let before = await controller.fencedSnapshot().sensorFirstContactExpected
+        XCTAssertFalse(before, "a CGM read beside the phone, or none: nothing to say")
+
+        controller.sensorTakeNeedsSearch = { true }
+        let after = await controller.fencedSnapshot().sensorFirstContactExpected
+        XCTAssertTrue(after)
+
+        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: nil, sensor: true),
+                       "New sensor: keep your wrist up after Start")
+        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: "Omnipod DASH", sensor: false),
+                       "New Omnipod DASH: keep your wrist up after Start")
+        XCTAssertEqual(PodLoanWatchController.firstContactNote(pump: "Omnipod DASH", sensor: true),
+                       "New Omnipod DASH and sensor: keep your wrist up after Start")
+        XCTAssertNil(PodLoanWatchController.firstContactNote(pump: nil, sensor: false))
+    }
+
+    /// A takeover that had to find the sensor is not done when the pod answers: it waits for the sensor.
+    /// One that did not have to find it never waits, whatever the sensor's link is doing.
+    func testATakeoverThatMustFindTheSensorWaitsForIt() async throws {
+        let controller = await makeController()
+        var sensorReady = false
+        controller.isSensorReady = { sensorReady }
+
+        controller.takeoverPumpFirstContact = true
+        controller.takeoverPodReached = true
+        controller.takeoverSensorFirstContact = false
+        XCTAssertTrue(controller.takeoverSearchesDone, "a known sensor is not waited for")
+
+        controller.takeoverSensorFirstContact = true
+        XCTAssertFalse(controller.takeoverSensorReady)
+        XCTAssertFalse(controller.takeoverSearchesDone, "the pump alone is not enough")
+
+        sensorReady = true
+        XCTAssertTrue(controller.takeoverSearchesDone)
+
+        controller.takeoverPodReached = false
+        XCTAssertFalse(controller.takeoverSearchesDone, "nor the sensor alone, when the pump is new too")
+
+        controller.takeoverPumpFirstContact = false
+        XCTAssertTrue(controller.takeoverSearchesDone, "a known pump needs no screen to be reached")
+        XCTAssertTrue(controller.takeoverSensorReady)
+    }
 }

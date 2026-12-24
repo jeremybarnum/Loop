@@ -357,7 +357,7 @@ struct GlanceView: View {
                     .foregroundColor(.glanceWarn)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
-            } else if model.state.phase == .active, let eta = model.state.g7EtaText {
+            } else if model.state.phase == .active, let eta = model.state.sensorEtaText {
                 Text(eta).font(.system(size: 11))
                     .foregroundColor(model.state.bgSource == .phoneRelay ? .glanceWarn : .glanceDim)
             }
@@ -513,7 +513,7 @@ struct GlanceView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let eta = model.state.g7EtaText {
+            if let eta = model.state.sensorEtaText {
                 Text(eta).font(.system(size: 11)).foregroundColor(.glanceDim)
             }
         }
@@ -743,14 +743,14 @@ private final class PreviewBolusProgress: DoseProgressReporter {
         s.viaPhone = true; s.loopStatusText = "starting…"
         s.startingStageText = "taking over pod…"
         s.startedAt = Date().addingTimeInterval(-3)
-        s.g7EtaText = "G7 in ~2:40"
+        s.sensorEtaText = "Libre 3 Plus in ~0:40"
     }))
 }
 
 #Preview("Active · awaiting first G7") {
     GlanceView(model: GlanceViewModel(preview: previewState { s in
         s.phase = .active; s.bgText = "148"; s.bgColor = .dim
-        s.staleAgeText = "no direct G7 reading yet"; s.g7EtaText = "G7 in ~1:20"
+        s.staleAgeText = "no direct G7 reading yet"; s.sensorEtaText = "G7 in ~1:20"
         s.iobText = "1.8"; s.cobText = "24"
         s.loopStatusText = "PAUSED"
     }))
