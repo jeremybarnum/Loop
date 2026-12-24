@@ -121,7 +121,7 @@ extension PodLoanWatchController {
         guard let check = resumeCheck else { return }
         guard phase == .active, epoch == check.epoch, pumpManager == nil else {
             resumeCheck = nil
-            SportLog.event("loan", "stood aside after the resume: the phone holds the pod")
+            SportLog.event("loan", "the resume's question to the phone is dropped: the loan has moved on since")
             return
         }
         guard now().timeIntervalSince(check.askedAt) >= check.wait, !WCSession.default.hasContentPending else { return }

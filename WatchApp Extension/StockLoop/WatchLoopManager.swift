@@ -161,8 +161,13 @@ final class WatchLoopManager {
     }
 
     /// As stock's status screen does: a new bolus in progress gets a fresh reporter from the pump
-    /// manager.
+    /// manager, and the pump's word that the bolus is over ends it. A reporter can stop short of
+    /// complete when the pump finishes ahead of its estimate, or when the bolus is canceled.
     func bolusStateDidChange(to bolusState: PumpManagerStatus.BolusState, from oldState: PumpManagerStatus.BolusState, pumpManager: PumpManager) {
+        if case .noBolus = bolusState, bolusDelivery != nil {
+            bolusDelivery = nil
+            NotificationCenter.default.post(name: .manualBolusStateDidChange, object: nil)
+        }
         guard case .inProgress(let dose) = bolusState else { return }
         if case .inProgress(let previous) = oldState, previous.syncIdentifier == dose.syncIdentifier { return }
         let reporter = pumpManager.createBolusProgressReporter(reportingOn: .main)
