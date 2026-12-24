@@ -266,45 +266,46 @@ extension PodLoanWatchController {
     }
 
     /// The note above Start when the takeover will have to find the pump, the sensor or both, which needs the
-    /// screen on. "Pump" and "sensor" are the kinds of device, whatever their kits.
-    static func firstContactNote(pump: Bool, sensor: Bool) -> String? {
+    /// screen on. `pump`: the pump's own name, when it is one to find.
+    static func firstContactNote(pump: String?, sensor: Bool) -> String? {
         switch (pump, sensor) {
-        case (true, true):
-            return NSLocalizedString("New pump and sensor — keep your wrist up after Start",
-                                     comment: "Glance note above Start when this watch has never connected to the current pump or sensor")
-        case (true, false):
-            return NSLocalizedString("New pump — keep your wrist up after Start",
-                                     comment: "Glance note above Start when this watch has never connected to the current pump")
-        case (false, true):
-            return NSLocalizedString("New sensor — keep your wrist up after Start",
+        case (let pump?, true):
+            return String(format: NSLocalizedString("New %@ and sensor: keep your wrist up after Start",
+                                                    comment: "Glance note above Start when this watch has never connected to the current pump or sensor (1: the pump manager's title)"), pump)
+        case (let pump?, false):
+            return String(format: NSLocalizedString("New %@: keep your wrist up after Start",
+                                                    comment: "Glance note above Start when this watch has never connected to the current pump (1: the pump manager's title)"), pump)
+        case (nil, true):
+            return NSLocalizedString("New sensor: keep your wrist up after Start",
                                      comment: "Glance note above Start when this watch has never connected to the current sensor")
-        case (false, false):
+        case (nil, false):
             return nil
         }
     }
 
     /// The hint under the takeover bar while it searches: what is still to be found, and what already is. Only a
     /// search needs the screen, so a takeover with none says nothing.
-    static func takeoverHint(pumpSearch: Bool, sensorSearch: Bool, pumpFound: Bool, sensorFound: Bool, nudged: Bool) -> String? {
+    static func takeoverHint(pump: String, pumpSearch: Bool, sensorSearch: Bool, pumpFound: Bool, sensorFound: Bool, nudged: Bool) -> String? {
         guard pumpSearch || sensorSearch else { return nil }
         let pumpMissing = pumpSearch && !pumpFound
         let sensorMissing = sensorSearch && !sensorFound
         if !pumpMissing && !sensorMissing {
-            return NSLocalizedString("Found — you can lower your wrist.", comment: "Glance: the takeover found every device it had to search for")
+            return NSLocalizedString("Found. You can lower your wrist.", comment: "Glance: the takeover found every device it had to search for")
         }
         if nudged {
             return NSLocalizedString("Raise your wrist to finish connecting.", comment: "Glance: first takeover stuck with the screen off")
         }
         switch (pumpMissing, sensorMissing) {
         case (true, true):
-            return NSLocalizedString("Keep your wrist up until the pump and sensor are found.", comment: "Glance: takeover searching for a new pump and a new sensor")
+            return String(format: NSLocalizedString("Keep your wrist up until %@ and the sensor are found.", comment: "Glance: takeover searching for a new pump and a new sensor (1: the pump manager's title)"), pump)
         case (true, false):
-            return sensorSearch
-                ? NSLocalizedString("Sensor found. Keep your wrist up until the pump is found.", comment: "Glance: takeover found the new sensor, still searching for the new pump")
-                : NSLocalizedString("Keep your wrist up until the pump is found.", comment: "Glance: takeover searching for a new pump")
+            return String(format: sensorSearch
+                ? NSLocalizedString("Sensor found. Keep your wrist up until %@ is found.", comment: "Glance: takeover found the new sensor, still searching for the new pump (1: the pump manager's title)")
+                : NSLocalizedString("Keep your wrist up until %@ is found.", comment: "Glance: takeover searching for a new pump (1: the pump manager's title)"),
+                          pump)
         default:
             return pumpSearch
-                ? NSLocalizedString("Pump found. Keep your wrist up until the sensor is found.", comment: "Glance: takeover found the new pump, still searching for the new sensor")
+                ? String(format: NSLocalizedString("%@ found. Keep your wrist up until the sensor is found.", comment: "Glance: takeover found the new pump, still searching for the new sensor (1: the pump manager's title)"), pump)
                 : NSLocalizedString("Keep your wrist up until the sensor is found.", comment: "Glance: takeover searching for a new sensor")
         }
     }
@@ -509,7 +510,7 @@ extension PodLoanWatchController {
               let control = manager as? ExclusiveDeviceControl, manager is PumpDeliveryOdometer else {
             teardownPump()
             returnToRestingPhase()
-            lastIdleNote = NSLocalizedString("Couldn't build the pod driver from the iPhone's details. Try again.", comment: "Glance: pump snapshot rejected")
+            lastIdleNote = String(format: NSLocalizedString("Couldn't set up %@ on the watch. Try again.", comment: "Glance: pump snapshot rejected (1: the pump manager's title)"), pumpName)
             SportLog.event("loan", "takeover failed: could not build the pump manager from the phone's configuration")
             sendMessage(.takeoverFailed(TakeoverFailed(epoch: grant.epoch, reason: "pump configuration rejected")))
             return
@@ -653,17 +654,18 @@ extension PodLoanWatchController {
 
     /// The glance note when the takeover window closes with no pod answer. After a grant the phone takes the
     /// pod back; after a start without the phone (control row 25) the phone is away, so nobody loops.
-    static func takeoverExpiredNote(offlineStart: Bool) -> String {
-        offlineStart
-            ? NSLocalizedString("The pod didn't answer, so Sport Mode didn't start. Neither device is looping.", comment: "Glance: a start without the phone got no answer from the pod")
-            : NSLocalizedString("The pod didn't answer in time. Your iPhone still has the pod. Tap Start to try again.", comment: "Glance: grant lease expired mid-takeover")
+    static func takeoverExpiredNote(offlineStart: Bool, pump: String) -> String {
+        String(format: offlineStart
+            ? NSLocalizedString("%@ didn't answer, so Sport Mode didn't start. Nobody is looping.", comment: "Glance: a start without the phone got no answer from the pod (1: the pump manager's title)")
+            : NSLocalizedString("%@ didn't answer in time. Your iPhone is still in control. Tap Start to try again.", comment: "Glance: grant lease expired mid-takeover (1: the pump manager's title)"),
+               pump)
     }
 
     /// The glance note when the takeover window closes with the pod reached but not the sensor it had to find.
     static func takeoverSensorNotFoundNote(offlineStart: Bool) -> String {
         offlineStart
-            ? NSLocalizedString("The sensor wasn't found, so Sport Mode didn't start. Neither device is looping.", comment: "Glance: a start without the phone did not reach the sensor")
-            : NSLocalizedString("The sensor wasn't found in time. Your iPhone still has the pod and sensor. Tap Start to try again.", comment: "Glance: grant lease expired before the watch reached the sensor")
+            ? NSLocalizedString("The sensor wasn't found, so Sport Mode didn't start. Nobody is looping.", comment: "Glance: a start without the phone did not reach the sensor")
+            : NSLocalizedString("The sensor wasn't found in time. Your iPhone is still in control. Tap Start to try again.", comment: "Glance: grant lease expired before the watch reached the sensor")
     }
 
     /// Reads pod status until it answers: again when the pump reports ready, or after 8 s if no
@@ -688,6 +690,7 @@ extension PodLoanWatchController {
                     let offlineStart = self.pendingSeizeToken != nil
                     // The pod answered; only the sensor this takeover had to find is missing.
                     let sensorMissing = success && !self.takeoverSensorReady
+                    let pump = self.pumpName
                     self.teardownPump()
                     self.returnToRestingPhase()
 
@@ -696,7 +699,7 @@ extension PodLoanWatchController {
                         SportLog.event("loan", "takeover failed: the sensor was not reached before the grant expired, after \(attempt + 1) read(s)")
                         self.sendMessage(.takeoverFailed(TakeoverFailed(epoch: grant.epoch, reason: "sensor not reached before the grant expired")))
                     } else {
-                        self.lastIdleNote = Self.takeoverExpiredNote(offlineStart: offlineStart)
+                        self.lastIdleNote = Self.takeoverExpiredNote(offlineStart: offlineStart, pump: pump)
                         SportLog.event("loan", "takeover failed: the pod did not answer before the grant expired, after \(attempt + 1) read(s)")
                         self.sendMessage(.takeoverFailed(TakeoverFailed(epoch: grant.epoch, reason: "grant expired mid-takeover")))
                     }

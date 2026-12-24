@@ -143,7 +143,7 @@ final class TakeoverDiscoveryHintTests: XCTestCase {
 
     private func hint(pump: Bool = false, sensor: Bool = false, pumpFound: Bool = false, sensorFound: Bool = false,
                       nudged: Bool = false) -> String? {
-        PodLoanWatchController.takeoverHint(pumpSearch: pump, sensorSearch: sensor, pumpFound: pumpFound,
+        PodLoanWatchController.takeoverHint(pump: "Omnipod DASH", pumpSearch: pump, sensorSearch: sensor, pumpFound: pumpFound,
                                             sensorFound: sensorFound, nudged: nudged)
     }
 
@@ -153,7 +153,7 @@ final class TakeoverDiscoveryHintTests: XCTestCase {
     }
 
     func testFirstContactAsksForTheWristThenReleasesIt() {
-        XCTAssertEqual(hint(pump: true), "Keep your wrist up until the pump is found.")
+        XCTAssertEqual(hint(pump: true), "Keep your wrist up until Omnipod DASH is found.")
         XCTAssertEqual(hint(pump: true, nudged: true)?.contains("Raise your wrist"), true, "after the tap the ask changes")
         XCTAssertEqual(hint(pump: true, pumpFound: true, nudged: true)?.contains("lower your wrist"), true,
                        "once the pump is found the rest needs no screen")
@@ -162,10 +162,10 @@ final class TakeoverDiscoveryHintTests: XCTestCase {
     /// A new pump and a new sensor: the hint names what is still missing, and lets the wrist down only when both
     /// are found. A sensor alone is named as the pump is.
     func testANewPumpAndSensorAreNamedUntilBothAreFound() {
-        XCTAssertEqual(hint(pump: true, sensor: true), "Keep your wrist up until the pump and sensor are found.")
-        XCTAssertEqual(hint(pump: true, sensor: true, pumpFound: true), "Pump found. Keep your wrist up until the sensor is found.")
-        XCTAssertEqual(hint(pump: true, sensor: true, sensorFound: true), "Sensor found. Keep your wrist up until the pump is found.")
-        XCTAssertEqual(hint(pump: true, sensor: true, pumpFound: true, sensorFound: true), "Found — you can lower your wrist.")
+        XCTAssertEqual(hint(pump: true, sensor: true), "Keep your wrist up until Omnipod DASH and the sensor are found.")
+        XCTAssertEqual(hint(pump: true, sensor: true, pumpFound: true), "Omnipod DASH found. Keep your wrist up until the sensor is found.")
+        XCTAssertEqual(hint(pump: true, sensor: true, sensorFound: true), "Sensor found. Keep your wrist up until Omnipod DASH is found.")
+        XCTAssertEqual(hint(pump: true, sensor: true, pumpFound: true, sensorFound: true), "Found. You can lower your wrist.")
         XCTAssertEqual(hint(sensor: true), "Keep your wrist up until the sensor is found.")
         XCTAssertEqual(hint(sensor: true, pumpFound: true), "Keep your wrist up until the sensor is found.",
                        "a known pump answering is not news")
