@@ -48,6 +48,7 @@ extension PodLoanWatchController {
         let pumpFirstContactExpected: Bool
         /// Resting: the next Start must find a sensor this watch has never reached.
         let sensorFirstContactExpected: Bool
+        let pumpName: String
 
         /// The pod was deactivated on the watch during this loan.
         let podDeactivated: Bool
@@ -85,13 +86,14 @@ extension PodLoanWatchController {
                 startNoteText: startNote?.text,
                 seizeOfferIssuedAt: seizeOffer?.issuedAt,
                 takeoverHint: phase == .takingOver
-                    ? Self.takeoverHint(pumpSearch: takeoverPumpFirstContact, sensorSearch: takeoverSensorFirstContact,
+                    ? Self.takeoverHint(pump: pumpName, pumpSearch: takeoverPumpFirstContact, sensorSearch: takeoverSensorFirstContact,
                                         pumpFound: takeoverPodReached, sensorFound: takeoverSensorReady,
                                         nudged: takeoverNudges > 0)
                     : nil,
                 takeoverSearchesDone: phase == .takingOver && takeoverSearchesDone,
                 pumpFirstContactExpected: pumpFirstContactExpected(),
                 sensorFirstContactExpected: sensorFirstContactExpected(),
+                pumpName: pumpName,
                 podDeactivated: podDeactivatedHere,
                 startRefusal: startRefusal())
     }
